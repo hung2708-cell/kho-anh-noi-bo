@@ -1,7 +1,7 @@
 # =============================================================================
 # MULTI-STAGE GOOGLE CLOUD RUN DOCKERFILE (ULTRA-FAST <15MB DISTROLESS IMAGE)
 # =============================================================================
-FROM golang:1.24-alpine AS builder
+FROM golang:1-alpine AS builder
 
 WORKDIR /src
 RUN apk add --no-cache ca-certificates tzdata
