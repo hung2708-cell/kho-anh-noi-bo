@@ -762,6 +762,36 @@
     </div>
   </div>
 
+  <!-- =====================================================================
+       9. POPUP XÁC NHẬN XÓA / ĐẶT LẠI MẬT KHẨU ĐỒNG BỘ MÀU SÁNG/TỐI CỦA WEB
+       ===================================================================== -->
+  <div id="confirmDialogModal" class="dialog-overlay confirm-overlay hidden" role="alertdialog" aria-modal="true">
+    <div class="dialog-card compact-card mobile-sheet confirm-card">
+      <div class="sheet-grabber mobile-only"></div>
+      <div class="dialog-header">
+        <h3 id="confirmDialogTitle">Xác nhận thao tác</h3>
+        <button type="button" id="confirmDialogCloseBtn" class="dialog-close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div id="confirmPreviewWrap" class="confirm-photo-preview hidden">
+          <img id="confirmPreviewImg" src="" alt="" />
+          <div class="confirm-photo-meta">
+            <strong id="confirmPreviewTitle"></strong>
+            <span id="confirmPreviewSub"></span>
+          </div>
+        </div>
+        <p id="confirmDialogMessage" class="confirm-message-text"></p>
+        <div id="confirmPromptWrap" class="field-block hidden">
+          <input type="password" id="confirmPromptInput" placeholder="Nhập tối thiểu 6 ký tự..." />
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="confirmCancelBtn" class="btn-ghost">Hủy bỏ</button>
+          <button type="button" id="confirmAcceptBtn" class="btn-danger-solid">Xác nhận xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>

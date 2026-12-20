@@ -867,7 +867,7 @@ html[data-theme="light"] .theme-circle .g-moon { display: inline; }
 .lightbox-modal {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 150;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1044,27 +1044,58 @@ html[data-theme="light"] .theme-circle .g-moon { display: inline; }
 .lightbox-filmstrip {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: safe center;
+  gap: 8px;
   overflow-x: auto;
-  padding: 4px 10px;
-  max-width: 96vw;
+  overflow-y: hidden;
+  padding: 6px 14px 8px;
+  width: 100%;
+  max-width: min(96vw, 960px);
   margin: 0 auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  cursor: grab;
+  user-select: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--teal-accent) transparent;
+}
+
+.lightbox-filmstrip.is-dragging {
+  cursor: grabbing;
+  scroll-behavior: auto;
+}
+
+.lightbox-filmstrip::-webkit-scrollbar {
+  height: 4px;
+}
+.lightbox-filmstrip::-webkit-scrollbar-thumb {
+  background: var(--lb-ui-border);
+  border-radius: 99px;
 }
 
 .film-thumb {
   flex: 0 0 auto;
-  width: 46px;
-  height: 54px;
-  border-radius: 5px;
+  width: 50px;
+  height: 58px;
+  border-radius: 6px;
   overflow: hidden;
-  opacity: 0.46;
+  opacity: 0.48;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
-.film-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.film-thumb.active { opacity: 1; border-color: var(--teal-accent); transform: scale(1.08); }
+.film-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.film-thumb.active {
+  opacity: 1;
+  border-color: var(--teal-accent);
+  transform: scale(1.1);
+}
 
 /* =========================================================================
    4. DIALOG MODALS & MOBILE BOTTOM SHEETS (SYNCHRONIZED LIGHT / DARK THEME)
@@ -1263,8 +1294,33 @@ html[data-theme="light"] .theme-circle .g-moon { display: inline; }
 
 .photo-grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
 .grid-photo-item { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--modal-surface); }
-.grid-photo-item img { width: 100%; height: 100%; object-fit: cover; }
-.grid-photo-overlay { position: absolute; inset: auto 0 0 0; padding: 22px 9px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.84)); color: #fff; font-size: 0.75rem; font-weight: 600; }
+.grid-photo-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
+.grid-photo-item:hover img { transform: scale(1.04); }
+.grid-photo-overlay { position: absolute; inset: auto 0 0 0; padding: 22px 9px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.84)); color: #fff; font-size: 0.75rem; font-weight: 600; pointer-events: none; }
+.grid-delete-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(20, 22, 26, 0.68);
+  color: #ff9b9b;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  z-index: 3;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.grid-delete-btn:hover {
+  background: #dc3c3c;
+  color: #fff;
+  transform: scale(1.08);
+}
 
 /* Admin Panel */
 .admin-tabs { display: flex; gap: 6px; padding: 8px 22px 0; border-bottom: 1px solid var(--modal-divider); }
@@ -1335,6 +1391,80 @@ html[data-theme="dark"] .pwa-installed-ok {
   background: rgba(67, 155, 155, 0.18);
   color: var(--teal-accent);
   font-weight: 700;
+}
+
+/* Elevate Edit Photo Modal above Lightbox so editing from Lightbox opens seamlessly on top */
+#editPhotoModal {
+  z-index: 180;
+}
+
+/* Custom Theme-Synced Confirmation / Prompt Popup */
+.confirm-overlay {
+  z-index: 220;
+}
+
+.confirm-card {
+  max-width: 420px;
+}
+
+.confirm-photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--modal-surface);
+  border: 1px solid var(--modal-divider);
+}
+
+.confirm-photo-preview img {
+  width: 54px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--modal-border);
+  flex-shrink: 0;
+}
+
+.confirm-photo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.confirm-photo-meta strong {
+  font-size: 0.88rem;
+  color: var(--modal-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.confirm-photo-meta span {
+  font-size: 0.75rem;
+  color: var(--modal-sub);
+}
+
+.confirm-message-text {
+  font-size: 0.89rem;
+  line-height: 1.52;
+  color: var(--modal-text);
+}
+
+.btn-danger-solid {
+  padding: 11px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(92deg, #e04f4f 0%, #c63535 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(206, 56, 56, 0.28);
+}
+.btn-danger-solid:hover {
+  filter: brightness(1.06);
 }
 
 /* =========================================================================

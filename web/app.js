@@ -129,6 +129,96 @@
   }
 
   // =========================================================================
+  // THEME-SYNCED CONFIRM & PROMPT DIALOG (REPLACES NATIVE BROWSER POPUPS)
+  // =========================================================================
+  let activeConfirmResolver = null;
+
+  function openThemeDialog({
+    title = 'Xác nhận thao tác',
+    message = '',
+    confirmText = 'Xác nhận',
+    cancelText = 'Hủy bỏ',
+    danger = true,
+    photo = null,
+    promptPlaceholder = '',
+  }) {
+    return new Promise((resolve) => {
+      const modal = el('confirmDialogModal');
+      const titleEl = el('confirmDialogTitle');
+      const msgEl = el('confirmDialogMessage');
+      const acceptBtn = el('confirmAcceptBtn');
+      const cancelBtn = el('confirmCancelBtn');
+      const closeBtn = el('confirmDialogCloseBtn');
+      const previewWrap = el('confirmPreviewWrap');
+      const promptWrap = el('confirmPromptWrap');
+      const promptInput = el('confirmPromptInput');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      acceptBtn.textContent = confirmText;
+      cancelBtn.textContent = cancelText;
+      acceptBtn.className = danger ? 'btn-danger-solid' : 'btn-teal-solid';
+
+      if (photo) {
+        el('confirmPreviewImg').src = photo.image_url;
+        el('confirmPreviewTitle').textContent = photo.title || 'Ảnh kho chung';
+        el('confirmPreviewSub').textContent = photo.category || 'KHO ẢNH CHUNG';
+        previewWrap.classList.remove('hidden');
+      } else {
+        previewWrap.classList.add('hidden');
+      }
+
+      const isPrompt = !!promptPlaceholder;
+      if (isPrompt) {
+        promptInput.value = '';
+        promptInput.placeholder = promptPlaceholder;
+        promptWrap.classList.remove('hidden');
+      } else {
+        promptWrap.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      if (isPrompt) {
+        setTimeout(() => promptInput.focus(), 60);
+      }
+
+      const finish = (accepted) => {
+        modal.classList.add('hidden');
+        acceptBtn.onclick = null;
+        cancelBtn.onclick = null;
+        closeBtn.onclick = null;
+        modal.onclick = null;
+        promptInput.onkeydown = null;
+        activeConfirmResolver = null;
+        if (!accepted) {
+          resolve(isPrompt ? null : false);
+        } else {
+          resolve(isPrompt ? promptInput.value : true);
+        }
+      };
+
+      activeConfirmResolver = finish;
+      acceptBtn.onclick = () => finish(true);
+      cancelBtn.onclick = () => finish(false);
+      closeBtn.onclick = () => finish(false);
+      modal.onclick = (ev) => {
+        if (ev.target === modal) finish(false);
+      };
+      if (isPrompt) {
+        promptInput.onkeydown = (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            finish(true);
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            finish(false);
+          }
+        };
+      }
+    });
+  }
+
+  // =========================================================================
   // TOAST HELPER
   // =========================================================================
   function showToast(msg, isError = false) {
@@ -604,6 +694,12 @@
       if (!state.user) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
 
+      if (activeConfirmResolver) {
+        if (e.key === 'Escape') activeConfirmResolver(false);
+        if (e.key === 'Enter') activeConfirmResolver(true);
+        return;
+      }
+
       if (state.lightboxOpen) {
         if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowLeft') stepLightbox(-1);
@@ -913,19 +1009,91 @@
     }
 
     el('lbDeleteBtn').addEventListener('click', async () => {
-      const photo = state.photos[state.lightboxIndex];
+      const targetIndex = state.lightboxIndex;
+      const photo = state.photos[targetIndex];
       if (!photo) return;
-      if (!confirm(`Xóa ảnh "${photo.title}" khỏi kho chung và Google Drive?`)) return;
+
+      const ok = await openThemeDialog({
+        title: 'Xóa ảnh khỏi kho chung',
+        message: 'Bức ảnh này sẽ được xóa vĩnh viễn khỏi Kho ảnh nội bộ và thư mục Google Drive của nhóm. Bạn chắc chắn muốn xóa chứ?',
+        confirmText: 'Xóa ảnh này',
+        cancelText: 'Giữ lại',
+        danger: true,
+        photo,
+      });
+      if (!ok) return;
 
       try {
         await apiJSON(`/api/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
         showToast('Đã xóa ảnh khỏi kho.');
-        closeLightbox();
         await reloadPhotos();
+
+        // Stay right inside Lightbox (and refresh Album Grid if it was open behind Lightbox!)
+        if (!el('gridModal').classList.contains('hidden')) {
+          renderAlbumGrid();
+        }
+
+        if (state.photos.length > 0) {
+          state.lightboxIndex = Math.min(targetIndex, state.photos.length - 1);
+          state.activeIndex = state.lightboxIndex;
+          state.scrollPos = state.lightboxIndex;
+          state.targetPos = state.lightboxIndex;
+          buildFilmstrip();
+          renderLightboxSlide(state.lightboxIndex);
+        } else {
+          closeLightbox();
+        }
       } catch (err) {
         showToast(err.message, true);
       }
     });
+
+    // Filmstrip horizontal drag-to-scroll & mouse wheel horizontal gliding
+    const stripEl = el('lightboxFilmstrip');
+    let stripDown = false;
+    let stripMoved = false;
+    let stripStartX = 0;
+    let stripStartLeft = 0;
+
+    stripEl.addEventListener(
+      'wheel',
+      (e) => {
+        if (stripEl.scrollWidth <= stripEl.clientWidth) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        stripEl.scrollLeft += delta;
+      },
+      { passive: false }
+    );
+
+    stripEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      stripDown = true;
+      stripMoved = false;
+      stripStartX = e.clientX;
+      stripStartLeft = stripEl.scrollLeft;
+      stripEl.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!stripDown) return;
+      const dx = e.clientX - stripStartX;
+      if (Math.abs(dx) > 5) {
+        stripMoved = true;
+      }
+      stripEl.scrollLeft = stripStartLeft - dx;
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!stripDown) return;
+      stripDown = false;
+      stripEl.classList.remove('is-dragging');
+      setTimeout(() => {
+        stripMoved = false;
+      }, 45);
+    });
+    stripEl._wasDragged = () => stripMoved;
 
     el('lbEditBtn').addEventListener('click', () => {
       const photo = state.photos[state.lightboxIndex];
@@ -995,6 +1163,7 @@
       img.loading = 'lazy';
       thumb.appendChild(img);
       thumb.addEventListener('click', () => {
+        if (strip._wasDragged && strip._wasDragged()) return;
         state.lightboxIndex = idx;
         renderLightboxSlide(idx);
         snapToPhotoIndex(idx);
@@ -1215,10 +1384,40 @@
         <img src="${p.image_url}" alt="" loading="lazy" />
         <div class="grid-photo-overlay">${escapeHTML(p.title || '')}</div>
       `;
+
+      if (p.can_edit) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'grid-delete-btn';
+        delBtn.title = 'Xóa ảnh này';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const ok = await openThemeDialog({
+            title: 'Xóa ảnh khỏi Album',
+            message: 'Bức ảnh này sẽ được xóa khỏi Kho ảnh chung và Google Drive. Bạn vẫn sẽ ở lại màn hình Album xem hết sau khi xóa.',
+            confirmText: 'Xóa ảnh',
+            cancelText: 'Hủy',
+            danger: true,
+            photo: p,
+          });
+          if (!ok) return;
+          try {
+            await apiJSON(`/api/photos/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
+            showToast('Đã xóa ảnh khỏi Album.');
+            await reloadPhotos();
+            renderAlbumGrid();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+        card.appendChild(delBtn);
+      }
+
+      // Clicking a photo inside "Xem hết Album" opens Lightbox ON TOP while keeping Album Grid open underneath!
       card.addEventListener('click', () => {
-        el('gridModal').classList.add('hidden');
         snapToPhotoIndex(idx);
-        setTimeout(() => openLightbox(idx), 240);
+        openLightbox(idx);
       });
       grid.appendChild(card);
     });
@@ -1388,7 +1587,14 @@
 
         actions.appendChild(
           makeActionBtn('Đặt lại MK', 'btn-ghost-sm', async () => {
-            const np = prompt(`Nhập mật khẩu mới cho ${u.email} (tối thiểu 6 ký tự):`);
+            const np = await openThemeDialog({
+              title: 'Đặt lại mật khẩu thành viên',
+              message: `Nhập mật khẩu mới cho tài khoản ${u.email}:`,
+              confirmText: 'Lưu mật khẩu',
+              cancelText: 'Hủy',
+              danger: false,
+              promptPlaceholder: 'Nhập mật khẩu mới (tối thiểu 6 ký tự)...',
+            });
             if (!np) return;
             await patchUser(u.id, { password: np });
             showToast(`Đã cập nhật mật khẩu cho ${u.email}`);
@@ -1398,7 +1604,14 @@
         if (u.id !== state.user.id) {
           actions.appendChild(
             makeActionBtn('Xóa', 'btn-ghost-sm', async () => {
-              if (!confirm(`Xóa vĩnh viễn tài khoản ${u.email}?`)) return;
+              const ok = await openThemeDialog({
+                title: 'Xóa tài khoản thành viên',
+                message: `Bạn có chắc muốn xóa vĩnh viễn tài khoản ${u.email} khỏi hệ thống nội bộ?`,
+                confirmText: 'Xóa tài khoản',
+                cancelText: 'Giữ lại',
+                danger: true,
+              });
+              if (!ok) return;
               await apiJSON(`/api/admin/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
               showToast('Đã xóa tài khoản.');
               await loadAdminUsers();
