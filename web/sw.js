@@ -2,8 +2,8 @@
    KHO ẢNH NỘI BỘ — SERVICE WORKER (OFFLINE APP SHELL + FAST MEDIA CACHE)
    ========================================================================= */
 
-const CACHE_SHELL = 'vault-shell-v2';
-const CACHE_MEDIA = 'vault-media-v2';
+const CACHE_SHELL = 'vault-shell-v3';
+const CACHE_MEDIA = 'vault-media-v3';
 
 const SHELL_ASSETS = [
   '/',

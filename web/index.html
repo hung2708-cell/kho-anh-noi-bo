@@ -2,7 +2,7 @@
 <html lang="vi" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>Kho Ảnh Nội Bộ · Triển Lãm 3D & Đám Mây</title>
   <meta name="description" content="Không gian lưu trữ và triển lãm ảnh 3D nội bộ đồng bộ trực tiếp lên Google Drive." />
 
@@ -434,10 +434,17 @@
 
     <div id="lightboxSwipeArea" class="lightbox-center-wrap">
       <button type="button" id="lbPrevBtn" class="lb-nav-arrow left" aria-label="Ảnh trước">‹</button>
-      <figure class="lightbox-frame">
-        <img id="lightboxImage" src="" alt="" />
+      <figure id="lightboxFrame" class="lightbox-frame">
+        <img id="lightboxImage" src="" alt="" draggable="false" />
       </figure>
       <button type="button" id="lbNextBtn" class="lb-nav-arrow right" aria-label="Ảnh tiếp theo">›</button>
+
+      <!-- Thanh điều khiển Phóng to / Thu nhỏ nổi tinh tế trên cả Điện thoại & Máy tính -->
+      <div class="lb-zoom-controls" aria-label="Điều khiển thu phóng ảnh">
+        <button type="button" id="lbZoomOutBtn" class="lb-zoom-btn" title="Thu nhỏ (−)">−</button>
+        <button type="button" id="lbZoomResetBtn" class="lb-zoom-readout" title="Chạm để đặt lại 100%">100%</button>
+        <button type="button" id="lbZoomInBtn" class="lb-zoom-btn" title="Phóng to (+)">+</button>
+      </div>
     </div>
 
     <div class="lightbox-caption-bar">
@@ -648,12 +655,12 @@
 
         <div class="drive-setup-box">
           <h4>Kết nối 1 chạm tới thư mục <strong>💋 KISS HN NEW 💋</strong></h4>
-          <p style="font-size: 0.82rem; color: #9fc4ca; line-height: 1.5;">
+          <p class="modal-helper-text">
             Hệ thống đã được cấu hình sẵn <strong>Client ID</strong> và <strong>Thư mục Google Drive</strong> của anh. Anh chỉ cần bấm nút <strong>Đăng nhập & Cấp quyền Google Drive</strong> bên dưới (nhớ thêm Redirect URI vào Google Console nếu chưa thêm).
           </p>
 
           <div id="refreshTokenExportBox" class="copy-uri-box hidden" style="justify-content: space-between; width: 100%;">
-            <span style="font-size: 0.78rem; color: #a7d7d6;">Mã <code>GOOGLE_REFRESH_TOKEN</code> (dán vào Render Env để giữ vĩnh viễn):</span>
+            <span class="modal-code-label">Mã <code>GOOGLE_REFRESH_TOKEN</code> (dán vào Render Env để giữ vĩnh viễn):</span>
             <button type="button" id="copyRefreshTokenBtn" class="btn-ghost-sm">Sao chép Refresh Token</button>
           </div>
 
@@ -663,14 +670,14 @@
             </button>
           </div>
 
-          <details id="advancedDriveDetails" style="margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;">
-            <summary style="cursor: pointer; font-size: 0.8rem; color: #7fb2ba; font-weight: 600;">
+          <details id="advancedDriveDetails" class="modal-details-box">
+            <summary class="modal-details-summary">
               ⚙️ Cấu hình nâng cao (Đã tự động điền sẵn — bấm để xem / nhập thêm Client Secret nếu Google yêu cầu)
             </summary>
 
             <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
               <div class="copy-uri-box" style="justify-content: space-between; width: 100%;">
-                <span style="font-size: 0.76rem; color: #9abec4;">Redirect URI: <code id="oauthRedirectUriText">https://kho-anh-noi-bo.onrender.com/api/admin/drive/callback</code></span>
+                <span class="modal-code-label">Redirect URI: <code id="oauthRedirectUriText">https://kho-anh-noi-bo.onrender.com/api/admin/drive/callback</code></span>
                 <button type="button" id="copyRedirectUriBtn" class="btn-ghost-sm">Sao chép</button>
               </div>
 
@@ -734,14 +741,14 @@
         </div>
 
         <div id="pwaIosGuideBox" class="pwa-guide-box">
-          <p style="font-weight: 600; color: #7ee2e0; margin-bottom: 8px;">📱 Trên iPhone / iPad (trình duyệt Safari):</p>
+          <p class="pwa-platform-heading">📱 Trên iPhone / iPad (trình duyệt Safari):</p>
           <ol class="setup-steps">
             <li>Chạm vào nút <strong>Chia sẻ (Share)</strong> <span class="ios-badge">⍐</span> ở thanh dưới cùng của Safari.</li>
             <li>Cuộn xuống và chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> <span class="ios-badge">＋</span>.</li>
             <li>Bấm <strong>Thêm (Add)</strong> ở góc trên bên phải — biểu tượng chú cú <strong>Kho Ảnh</strong> sẽ xuất hiện ngay trên màn hình điện thoại!</li>
           </ol>
 
-          <p style="font-weight: 600; color: #7ee2e0; margin: 14px 0 6px;">🤖 Trên Android (Chrome / Samsung / Edge):</p>
+          <p class="pwa-platform-heading" style="margin-top: 14px;">🤖 Trên Android (Chrome / Samsung / Edge):</p>
           <ol class="setup-steps">
             <li>Chạm biểu tượng menu <strong>⋮</strong> ở góc phải trình duyệt.</li>
             <li>Chọn <strong>Cài đặt ứng dụng (Install app)</strong> hoặc <strong>Thêm vào màn hình chính</strong>.</li>
@@ -749,7 +756,7 @@
         </div>
 
         <div id="pwaAlreadyInstalledBox" class="pwa-guide-box hidden">
-          <p style="color: #5ee290; font-weight: 600;">✅ Bạn đang mở Kho Ảnh ở chế độ Ứng dụng PWA toàn màn hình rồi!</p>
+          <p class="pwa-installed-ok">✅ Bạn đang mở Kho Ảnh ở chế độ Ứng dụng PWA toàn màn hình rồi!</p>
         </div>
       </div>
     </div>
