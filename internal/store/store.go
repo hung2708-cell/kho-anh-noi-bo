@@ -205,12 +205,20 @@ func (vs *VaultStore) loadOrInit() error {
 	return vs.saveLocalLocked()
 }
 
+const (
+	DefaultGoogleClientID      = "669917797336-mess3baqau6kk2hhcsgsihc4vloqmivt.apps.googleusercontent.com"
+	DefaultGoogleDriveFolderID = "1wcMZviDMdsSnRBg23dN70rhCDzLJJ1We"
+	DefaultGoogleDriveFolder   = "💋 KISS HN NEW 💋"
+)
+
 func (vs *VaultStore) applyEnvOverridesLocked() {
 	if v := strings.TrimSpace(os.Getenv("JWT_SECRET")); v != "" {
 		vs.state.JWTSecret = v
 	}
 	if v := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")); v != "" {
 		vs.state.Drive.ClientID = v
+	} else if vs.state.Drive.ClientID == "" {
+		vs.state.Drive.ClientID = DefaultGoogleClientID
 	}
 	if v := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")); v != "" {
 		vs.state.Drive.ClientSecret = v
@@ -220,6 +228,11 @@ func (vs *VaultStore) applyEnvOverridesLocked() {
 	}
 	if v := strings.TrimSpace(os.Getenv("GOOGLE_DRIVE_FOLDER_ID")); v != "" {
 		vs.state.Drive.FolderID = v
+	} else if vs.state.Drive.FolderID == "" {
+		vs.state.Drive.FolderID = DefaultGoogleDriveFolderID
+	}
+	if vs.state.Drive.FolderName == "" {
+		vs.state.Drive.FolderName = DefaultGoogleDriveFolder
 	}
 }
 

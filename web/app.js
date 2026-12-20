@@ -1313,6 +1313,15 @@
           el('refreshTokenExportBox')?.classList.remove('hidden');
         }
         loadAdminDriveStatus();
+        reloadPhotos();
+      }
+    } else if (oauthState === 'need_client_secret') {
+      showToast('Google yêu cầu mã Client Secret (GOCSPX-...) cho Web Client này. Anh mở mục Cấu hình nâng cao dán thêm Client Secret nhé!', true);
+      if (isAdmin) {
+        el('adminModal').classList.remove('hidden');
+        document.querySelector('[data-tab="tabDrive"]')?.click();
+        const det = el('advancedDriveDetails');
+        if (det) det.open = true;
       }
     } else if (oauthState) {
       showToast('Kết nối Google Drive chưa hoàn tất: ' + oauthState, true);

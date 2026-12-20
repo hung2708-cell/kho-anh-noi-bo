@@ -32,6 +32,7 @@ type AppServer struct {
 type oauthPending struct {
 	ClientID     string
 	ClientSecret string
+	CodeVerifier string
 	RedirectURI  string
 	ExpiresAt    time.Time
 }
@@ -668,18 +669,19 @@ func (s *AppServer) handleAdminDriveOAuthURL(w http.ResponseWriter, r *http.Requ
 	if clientID == "" {
 		clientID = cfg.ClientID
 	}
+	if clientID == "" {
+		clientID = store.DefaultGoogleClientID
+	}
 	clientSecret := strings.TrimSpace(req.ClientSecret)
 	if clientSecret == "" {
 		clientSecret = cfg.ClientSecret
 	}
-	if clientID == "" || clientSecret == "" {
-		writeErr(w, http.StatusBadRequest, "vui lòng nhập OAuth Client ID và Client Secret từ Google Cloud Console")
-		return
-	}
 
 	_ = s.store.UpdateDriveConfig(func(c *store.DriveConfig) {
 		c.ClientID = clientID
-		c.ClientSecret = clientSecret
+		if clientSecret != "" {
+			c.ClientSecret = clientSecret
+		}
 		if strings.TrimSpace(req.FolderName) != "" {
 			c.FolderName = strings.TrimSpace(req.FolderName)
 		}
@@ -690,17 +692,19 @@ func (s *AppServer) handleAdminDriveOAuthURL(w http.ResponseWriter, r *http.Requ
 
 	redirectURI := publicOrigin(r) + "/api/admin/drive/callback"
 	nonce := randomShortHex(16)
+	verifier := randomShortHex(32)
 
 	s.oauthMu.Lock()
 	s.oauthState[nonce] = oauthPending{
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
+		CodeVerifier: verifier,
 		RedirectURI:  redirectURI,
 		ExpiresAt:    time.Now().Add(15 * time.Minute),
 	}
 	s.oauthMu.Unlock()
 
-	authURL := s.drive.BuildAuthURL(clientID, redirectURI, nonce)
+	authURL := s.drive.BuildAuthURL(clientID, redirectURI, nonce, verifier)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"auth_url":     authURL,
 		"redirect_uri": redirectURI,
@@ -727,9 +731,13 @@ func (s *AppServer) handleDriveOAuthCallback(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	refreshTok, _, email, err := s.drive.ExchangeCode(pending.ClientID, pending.ClientSecret, code, pending.RedirectURI)
+	refreshTok, _, email, err := s.drive.ExchangeCode(pending.ClientID, pending.ClientSecret, code, pending.RedirectURI, pending.CodeVerifier)
 	if err != nil {
-		http.Redirect(w, r, "/?drive_oauth=exchange_failed", http.StatusFound)
+		reason := "exchange_failed"
+		if strings.Contains(err.Error(), "client_secret is missing") {
+			reason = "need_client_secret"
+		}
+		http.Redirect(w, r, "/?drive_oauth="+reason, http.StatusFound)
 		return
 	}
 

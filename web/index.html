@@ -647,53 +647,62 @@
         </div>
 
         <div class="drive-setup-box">
-          <h4>Thiết lập OAuth2 lưu thẳng vào Google Drive của anh (1 lần duy nhất)</h4>
-          <ol class="setup-steps">
-            <li>Mở <strong>Google Cloud Console</strong> (Project đã bật <em>Google Drive API</em>) → tạo <em>OAuth 2.0 Client ID (Web application)</em>.</li>
-            <li>Thêm <strong>Authorized redirect URI</strong> này vào OAuth Client:
-              <div class="copy-uri-box">
-                <code id="oauthRedirectUriText">http://localhost:8080/api/admin/drive/callback</code>
-                <button type="button" id="copyRedirectUriBtn" class="btn-ghost-sm">Sao chép</button>
-              </div>
-            </li>
-            <li>Dán <strong>Client ID</strong> & <strong>Client Secret</strong> rồi bấm <strong>Đăng nhập & Cấp quyền Google Drive</strong>:</li>
-          </ol>
-
-          <div class="form-grid-2">
-            <div class="field-block">
-              <label for="gdClientId">Google OAuth Client ID</label>
-              <input type="text" id="gdClientId" placeholder="xxxx.apps.googleusercontent.com" />
-            </div>
-            <div class="field-block">
-              <label for="gdClientSecret">Google OAuth Client Secret</label>
-              <input type="password" id="gdClientSecret" placeholder="GOCSPX-..." />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="field-block">
-              <label for="gdFolderName">Tên thư mục trên Google Drive</label>
-              <input type="text" id="gdFolderName" placeholder="KISS HN NEW" value="💋 KISS HN NEW 💋" />
-            </div>
-            <div class="field-block">
-              <label for="gdFolderId">ID hoặc Link thư mục Google Drive</label>
-              <input type="text" id="gdFolderId" placeholder="Dán link hoặc ID thư mục Drive" value="1wcMZviDMdsSnRBg23dN70rhCDzLJJ1We" />
-            </div>
-          </div>
+          <h4>Kết nối 1 chạm tới thư mục <strong>💋 KISS HN NEW 💋</strong></h4>
+          <p style="font-size: 0.82rem; color: #9fc4ca; line-height: 1.5;">
+            Hệ thống đã được cấu hình sẵn <strong>Client ID</strong> và <strong>Thư mục Google Drive</strong> của anh. Anh chỉ cần bấm nút <strong>Đăng nhập & Cấp quyền Google Drive</strong> bên dưới (nhớ thêm Redirect URI vào Google Console nếu chưa thêm).
+          </p>
 
           <div id="refreshTokenExportBox" class="copy-uri-box hidden" style="justify-content: space-between; width: 100%;">
             <span style="font-size: 0.78rem; color: #a7d7d6;">Mã <code>GOOGLE_REFRESH_TOKEN</code> (dán vào Render Env để giữ vĩnh viễn):</span>
             <button type="button" id="copyRefreshTokenBtn" class="btn-ghost-sm">Sao chép Refresh Token</button>
           </div>
 
-          <div class="dialog-actions" style="justify-content: flex-start; gap: 10px; flex-wrap: wrap;">
-            <button type="button" id="connectGoogleOAuthBtn" class="btn-teal-solid">
-              🔗 Đăng nhập & Cấp quyền Google Drive
-            </button>
-            <button type="button" id="saveDriveManualBtn" class="btn-ghost">
-              Lưu thông số
+          <div class="dialog-actions" style="justify-content: flex-start; gap: 10px; flex-wrap: wrap; margin-top: 4px;">
+            <button type="button" id="connectGoogleOAuthBtn" class="btn-teal-primary" style="height: 46px; padding: 0 20px;">
+              🔗 Đăng nhập & Cấp quyền Google Drive ngay
             </button>
           </div>
+
+          <details id="advancedDriveDetails" style="margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;">
+            <summary style="cursor: pointer; font-size: 0.8rem; color: #7fb2ba; font-weight: 600;">
+              ⚙️ Cấu hình nâng cao (Đã tự động điền sẵn — bấm để xem / nhập thêm Client Secret nếu Google yêu cầu)
+            </summary>
+
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+              <div class="copy-uri-box" style="justify-content: space-between; width: 100%;">
+                <span style="font-size: 0.76rem; color: #9abec4;">Redirect URI: <code id="oauthRedirectUriText">https://kho-anh-noi-bo.onrender.com/api/admin/drive/callback</code></span>
+                <button type="button" id="copyRedirectUriBtn" class="btn-ghost-sm">Sao chép</button>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-block">
+                  <label for="gdClientId">Google OAuth Client ID (Đã điền sẵn)</label>
+                  <input type="text" id="gdClientId" value="669917797336-mess3baqau6kk2hhcsgsihc4vloqmivt.apps.googleusercontent.com" />
+                </div>
+                <div class="field-block">
+                  <label for="gdClientSecret">Google OAuth Client Secret (Tùy chọn nếu dùng Web Client)</label>
+                  <input type="password" id="gdClientSecret" placeholder="GOCSPX-... (nếu có)" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-block">
+                  <label for="gdFolderName">Tên thư mục trên Google Drive</label>
+                  <input type="text" id="gdFolderName" value="💋 KISS HN NEW 💋" />
+                </div>
+                <div class="field-block">
+                  <label for="gdFolderId">ID thư mục Google Drive (Đã điền sẵn)</label>
+                  <input type="text" id="gdFolderId" value="1wcMZviDMdsSnRBg23dN70rhCDzLJJ1We" />
+                </div>
+              </div>
+
+              <div>
+                <button type="button" id="saveDriveManualBtn" class="btn-ghost-sm">
+                  Lưu thông số nâng cao
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </div>

@@ -2,6 +2,8 @@ package gdrive
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -47,7 +49,7 @@ func NewSyncManager(vs *store.VaultStore) *SyncManager {
 
 func (sm *SyncManager) IsConfigured() bool {
 	cfg := sm.store.GetDriveConfig()
-	return cfg.ClientID != "" && cfg.ClientSecret != "" && cfg.RefreshToken != ""
+	return cfg.ClientID != "" && cfg.RefreshToken != ""
 }
 
 func (sm *SyncManager) LastSyncError() string {
@@ -66,8 +68,8 @@ func (sm *SyncManager) setLastErr(err error) {
 	}
 }
 
-// BuildAuthURL constructs the OAuth2 consent screen URL for the Admin's Google Drive.
-func (sm *SyncManager) BuildAuthURL(clientID, redirectURI, stateNonce string) string {
+// BuildAuthURL constructs the OAuth2 consent screen URL (with PKCE S256 support) for the Admin's Google Drive.
+func (sm *SyncManager) BuildAuthURL(clientID, redirectURI, stateNonce, codeVerifier string) string {
 	v := url.Values{}
 	v.Set("client_id", clientID)
 	v.Set("redirect_uri", redirectURI)
@@ -76,15 +78,26 @@ func (sm *SyncManager) BuildAuthURL(clientID, redirectURI, stateNonce string) st
 	v.Set("access_type", "offline")
 	v.Set("prompt", "consent")
 	v.Set("state", stateNonce)
+	if codeVerifier != "" {
+		sum := sha256.Sum256([]byte(codeVerifier))
+		challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+		v.Set("code_challenge", challenge)
+		v.Set("code_challenge_method", "S256")
+	}
 	return "https://accounts.google.com/o/oauth2/v2/auth?" + v.Encode()
 }
 
-// ExchangeCode exchanges the OAuth2 authorization code for a persistent refresh_token.
-func (sm *SyncManager) ExchangeCode(clientID, clientSecret, code, redirectURI string) (refreshToken, accessToken, email string, err error) {
+// ExchangeCode exchanges the OAuth2 authorization code (supporting both Client Secret and PKCE) for a persistent refresh_token.
+func (sm *SyncManager) ExchangeCode(clientID, clientSecret, code, redirectURI, codeVerifier string) (refreshToken, accessToken, email string, err error) {
 	form := url.Values{}
 	form.Set("code", code)
 	form.Set("client_id", clientID)
-	form.Set("client_secret", clientSecret)
+	if strings.TrimSpace(clientSecret) != "" {
+		form.Set("client_secret", strings.TrimSpace(clientSecret))
+	}
+	if strings.TrimSpace(codeVerifier) != "" {
+		form.Set("code_verifier", strings.TrimSpace(codeVerifier))
+	}
 	form.Set("redirect_uri", redirectURI)
 	form.Set("grant_type", "authorization_code")
 
@@ -137,7 +150,7 @@ func (sm *SyncManager) fetchGoogleEmail(accessToken string) (string, error) {
 
 func (sm *SyncManager) getAccessToken() (string, error) {
 	cfg := sm.store.GetDriveConfig()
-	if cfg.ClientID == "" || cfg.ClientSecret == "" || cfg.RefreshToken == "" {
+	if cfg.ClientID == "" || cfg.RefreshToken == "" {
 		return "", errors.New("chưa cấu hình kết nối Google Drive")
 	}
 
@@ -151,7 +164,9 @@ func (sm *SyncManager) getAccessToken() (string, error) {
 
 	form := url.Values{}
 	form.Set("client_id", cfg.ClientID)
-	form.Set("client_secret", cfg.ClientSecret)
+	if strings.TrimSpace(cfg.ClientSecret) != "" {
+		form.Set("client_secret", strings.TrimSpace(cfg.ClientSecret))
+	}
 	form.Set("refresh_token", cfg.RefreshToken)
 	form.Set("grant_type", "refresh_token")
 
