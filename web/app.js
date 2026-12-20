@@ -1041,6 +1041,7 @@
             client_id: el('gdClientId').value.trim(),
             client_secret: el('gdClientSecret').value.trim(),
             folder_name: el('gdFolderName').value.trim(),
+            folder_id: el('gdFolderId').value.trim(),
           }),
         });
         window.location.href = res.auth_url;
@@ -1075,8 +1076,8 @@
           state.latestRefreshToken = res.refresh_token;
           el('refreshTokenExportBox')?.classList.remove('hidden');
         }
-        showToast('Đã đồng bộ tài khoản & danh mục ảnh lên Google Drive!');
-        await loadAdminDriveStatus();
+        showToast('Đã đồng bộ tài khoản & quét ảnh mới từ thư mục Google Drive!');
+        await Promise.all([loadAdminDriveStatus(), reloadPhotos()]);
       } catch (err) {
         showToast(err.message, true);
       }

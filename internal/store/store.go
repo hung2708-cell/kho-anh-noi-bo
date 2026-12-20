@@ -677,6 +677,59 @@ func (vs *VaultStore) DeletePhoto(photoID string, requester PublicUser) (Photo, 
 	return Photo{}, errors.New("không tìm thấy ảnh")
 }
 
+// ImportDrivePhotos merges newly discovered images from the connected Google Drive folder
+// without duplicating existing DriveFileIDs, and strips built-in demo sample photos once real Drive photos arrive.
+func (vs *VaultStore) ImportDrivePhotos(remotePhotos []Photo) int {
+	if len(remotePhotos) == 0 {
+		return 0
+	}
+	vs.mu.Lock()
+	defer vs.mu.Unlock()
+
+	knownDriveIDs := make(map[string]bool, len(vs.state.Photos))
+	for _, p := range vs.state.Photos {
+		if p.DriveFileID != "" {
+			knownDriveIDs[p.DriveFileID] = true
+		}
+	}
+
+	added := 0
+	for _, rp := range remotePhotos {
+		if rp.DriveFileID == "" || knownDriveIDs[rp.DriveFileID] {
+			continue
+		}
+		knownDriveIDs[rp.DriveFileID] = true
+		vs.state.Photos = append(vs.state.Photos, rp)
+		added++
+	}
+
+	// Once real user/Drive photos exist, automatically clear the built-in Unsplash demo showcase items
+	hasReal := false
+	for _, p := range vs.state.Photos {
+		if p.UploaderID != "system" {
+			hasReal = true
+			break
+		}
+	}
+	if hasReal {
+		filtered := make([]Photo, 0, len(vs.state.Photos))
+		for _, p := range vs.state.Photos {
+			if p.UploaderID != "system" {
+				filtered = append(filtered, p)
+			}
+		}
+		if len(filtered) != len(vs.state.Photos) {
+			vs.state.Photos = filtered
+			added++
+		}
+	}
+
+	if added > 0 {
+		_ = vs.persistAndTriggerSyncLocked()
+	}
+	return added
+}
+
 // --- Google Drive Config ---
 
 func (vs *VaultStore) GetDriveConfig() DriveConfig {

@@ -623,7 +623,7 @@ func (s *AppServer) handleAdminDriveSaveConfig(w http.ResponseWriter, r *http.Re
 			c.RefreshToken = strings.TrimSpace(req.RefreshToken)
 		}
 		if strings.TrimSpace(req.FolderID) != "" {
-			c.FolderID = strings.TrimSpace(req.FolderID)
+			c.FolderID = gdrive.ExtractFolderID(req.FolderID)
 		}
 		if strings.TrimSpace(req.FolderName) != "" {
 			c.FolderName = strings.TrimSpace(req.FolderName)
@@ -631,7 +631,9 @@ func (s *AppServer) handleAdminDriveSaveConfig(w http.ResponseWriter, r *http.Re
 	})
 
 	var syncErr string
+	var imported int
 	if s.drive.IsConfigured() {
+		imported, _ = s.drive.SyncExistingFolderImages()
 		if snapshot, err := s.store.ExportStateBytes(); err == nil {
 			if err := s.drive.PushStateToDrive(snapshot); err != nil {
 				syncErr = err.Error()
@@ -641,9 +643,10 @@ func (s *AppServer) handleAdminDriveSaveConfig(w http.ResponseWriter, r *http.Re
 
 	cfg := s.store.GetDriveConfig()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"connected":  s.drive.IsConfigured(),
-		"folder_id":  cfg.FolderID,
-		"sync_error": syncErr,
+		"connected":              s.drive.IsConfigured(),
+		"folder_id":              cfg.FolderID,
+		"imported_photos":        imported,
+		"sync_error":             syncErr,
 		"refresh_token_env_hint": cfg.RefreshToken,
 	})
 }
@@ -653,6 +656,7 @@ func (s *AppServer) handleAdminDriveOAuthURL(w http.ResponseWriter, r *http.Requ
 		ClientID     string `json:"client_id"`
 		ClientSecret string `json:"client_secret"`
 		FolderName   string `json:"folder_name"`
+		FolderID     string `json:"folder_id"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 16384)).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
@@ -678,6 +682,9 @@ func (s *AppServer) handleAdminDriveOAuthURL(w http.ResponseWriter, r *http.Requ
 		c.ClientSecret = clientSecret
 		if strings.TrimSpace(req.FolderName) != "" {
 			c.FolderName = strings.TrimSpace(req.FolderName)
+		}
+		if strings.TrimSpace(req.FolderID) != "" {
+			c.FolderID = gdrive.ExtractFolderID(req.FolderID)
 		}
 	})
 
@@ -737,7 +744,8 @@ func (s *AppServer) handleDriveOAuthCallback(w http.ResponseWriter, r *http.Requ
 		}
 	})
 
-	// Ensure shared folder & sync initial state immediately
+	// Ensure shared folder, import existing Drive photos & sync state immediately
+	_, _ = s.drive.SyncExistingFolderImages()
 	if snapshot, err := s.store.ExportStateBytes(); err == nil {
 		_ = s.drive.PushStateToDrive(snapshot)
 	}
@@ -750,6 +758,7 @@ func (s *AppServer) handleAdminDriveForceSync(w http.ResponseWriter, r *http.Req
 		writeErr(w, http.StatusBadRequest, "chưa kết nối Google Drive")
 		return
 	}
+	imported, _ := s.drive.SyncExistingFolderImages()
 	snapshot, err := s.store.ExportStateBytes()
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
@@ -761,11 +770,12 @@ func (s *AppServer) handleAdminDriveForceSync(w http.ResponseWriter, r *http.Req
 	}
 	cfg := s.store.GetDriveConfig()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":            true,
-		"folder_id":     cfg.FolderID,
-		"folder_name":   cfg.FolderName,
-		"last_sync_at":  cfg.LastSyncAt,
-		"refresh_token": cfg.RefreshToken,
+		"ok":              true,
+		"imported_photos": imported,
+		"folder_id":       cfg.FolderID,
+		"folder_name":     cfg.FolderName,
+		"last_sync_at":    cfg.LastSyncAt,
+		"refresh_token":   cfg.RefreshToken,
 	})
 }
 

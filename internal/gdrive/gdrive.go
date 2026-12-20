@@ -72,7 +72,7 @@ func (sm *SyncManager) BuildAuthURL(clientID, redirectURI, stateNonce string) st
 	v.Set("client_id", clientID)
 	v.Set("redirect_uri", redirectURI)
 	v.Set("response_type", "code")
-	v.Set("scope", "https://www.googleapis.com/auth/drive.file email profile")
+	v.Set("scope", "https://www.googleapis.com/auth/drive email profile")
 	v.Set("access_type", "offline")
 	v.Set("prompt", "consent")
 	v.Set("state", stateNonce)
@@ -194,8 +194,8 @@ func (sm *SyncManager) EnsureVaultFolder() (string, error) {
 
 	cfg := sm.store.GetDriveConfig()
 	if cfg.FolderID != "" {
-		// Verify folder still exists
-		checkURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?fields=id,name,trashed", url.PathEscape(cfg.FolderID))
+		// Verify folder still exists (with Shared Drives support)
+		checkURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?supportsAllDrives=true&fields=id,name,trashed", url.PathEscape(cfg.FolderID))
 		req, _ := http.NewRequest("GET", checkURL, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := sm.httpClient.Do(req)
@@ -320,8 +320,117 @@ func (sm *SyncManager) BootstrapFromDrive() error {
 		c.StateFileID = fileID
 		c.LastSyncAt = time.Now().UTC()
 	})
+	_, _ = sm.SyncExistingFolderImages()
 	sm.setLastErr(nil)
 	return nil
+}
+
+// ExtractFolderID parses either a raw folder ID or a full Google Drive folder URL.
+func ExtractFolderID(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	if idx := strings.Index(s, "/folders/"); idx >= 0 {
+		rest := s[idx+len("/folders/"):]
+		if qIdx := strings.IndexAny(rest, "?/#&"); qIdx >= 0 {
+			rest = rest[:qIdx]
+		}
+		return strings.TrimSpace(rest)
+	}
+	return s
+}
+
+type DriveImageEntry struct {
+	ID           string
+	Name         string
+	MimeType     string
+	SizeBytes    int64
+	CreatedTime  time.Time
+}
+
+// SyncExistingFolderImages scans the connected Google Drive folder for existing images
+// (including images uploaded directly via Google Drive app) and imports them into the 3D gallery!
+func (sm *SyncManager) SyncExistingFolderImages() (int, error) {
+	if !sm.IsConfigured() {
+		return 0, nil
+	}
+	token, err := sm.getAccessToken()
+	if err != nil {
+		return 0, err
+	}
+	folderID, err := sm.EnsureVaultFolder()
+	if err != nil {
+		return 0, err
+	}
+
+	q := fmt.Sprintf("'%s' in parents and mimeType contains 'image/' and trashed=false", folderID)
+	listURL := "https://www.googleapis.com/drive/v3/files?pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=createdTime desc&fields=files(id,name,mimeType,size,createdTime)&q=" + url.QueryEscape(q)
+	req, _ := http.NewRequest("GET", listURL, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := sm.httpClient.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return 0, fmt.Errorf("quét ảnh trong thư mục Drive lỗi (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var parsed struct {
+		Files []struct {
+			ID          string `json:"id"`
+			Name        string `json:"name"`
+			MimeType    string `json:"mimeType"`
+			Size        string `json:"size"`
+			CreatedTime string `json:"createdTime"`
+		} `json:"files"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return 0, err
+	}
+
+	entries := make([]store.Photo, 0, len(parsed.Files))
+	cfg := sm.store.GetDriveConfig()
+	catName := strings.ToUpper(strings.TrimSpace(cfg.FolderName))
+	if catName == "" {
+		catName = "GOOGLE DRIVE · KHO CHUNG"
+	}
+
+	for _, f := range parsed.Files {
+		created := time.Now().UTC()
+		if t, err := time.Parse(time.RFC3339, f.CreatedTime); err == nil {
+			created = t
+		}
+		cleanTitle := f.Name
+		if dot := strings.LastIndex(cleanTitle, "."); dot > 0 {
+			cleanTitle = cleanTitle[:dot]
+		}
+		cleanTitle = strings.ReplaceAll(cleanTitle, "_", " ")
+		cleanTitle = strings.ReplaceAll(cleanTitle, "-", " ")
+		if strings.TrimSpace(cleanTitle) == "" {
+			cleanTitle = "Khoảnh khắc Drive"
+		}
+
+		entries = append(entries, store.Photo{
+			ID:           "drv_" + f.ID,
+			Title:        cleanTitle + ".",
+			Subtitle:     "Đồng bộ từ Google Drive",
+			Category:     catName,
+			Description:  "Ảnh được đồng bộ trực tiếp từ thư mục Google Drive chung của nhóm.",
+			FileName:     f.Name,
+			MimeType:     f.MimeType,
+			DriveFileID:  f.ID,
+			UploaderID:   "gdrive",
+			UploaderName: "Google Drive",
+			CreatedAt:    created,
+		})
+	}
+
+	added := sm.store.ImportDrivePhotos(entries)
+	return added, nil
 }
 
 func (sm *SyncManager) findStateFileID(token, folderID string) (string, error) {
@@ -460,7 +569,7 @@ func (sm *SyncManager) uploadMultipart(token, folderID, fileName, mimeType strin
 	_, _ = mediaPart.Write(data)
 	_ = writer.Close()
 
-	uploadURL := "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name"
+	uploadURL := "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name"
 	req, err := http.NewRequest("POST", uploadURL, &body)
 	if err != nil {
 		return "", err
@@ -494,7 +603,7 @@ func (sm *SyncManager) DownloadFile(driveFileID string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	dlURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?alt=media", url.PathEscape(driveFileID))
+	dlURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?supportsAllDrives=true&alt=media", url.PathEscape(driveFileID))
 	req, err := http.NewRequest("GET", dlURL, nil)
 	if err != nil {
 		return nil, err
