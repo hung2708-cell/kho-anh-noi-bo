@@ -9,34 +9,40 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* Dark Theme Default */
-  --auth-bg: #081216;
-  --auth-card-bg: #0c191e;
-  --auth-card-border: rgba(94, 179, 178, 0.18);
-  --auth-text: #eef6f7;
-  --auth-muted: #86a3a9;
-  --auth-input-bg: #112229;
-  --auth-input-border: rgba(114, 184, 186, 0.24);
-  --auth-input-focus: #4db6ac;
-  --teal-grad: linear-gradient(92deg, #439b9b 0%, #2d7a7b 55%, #1d5d61 100%);
-  --teal-accent: #56c2c1;
+  /* Dark Theme Default (Night Mode matching Man hinh dang nhap.mp4) */
+  --auth-bg: radial-gradient(circle at 50% 24%, #0f2027 0%, #091318 58%, #060d11 100%);
+  --auth-card-bg: linear-gradient(145deg, rgba(13, 25, 31, 0.96) 0%, rgba(9, 19, 24, 0.98) 100%);
+  --auth-card-border: rgba(130, 178, 194, 0.16);
+  --auth-card-shadow: 0 34px 85px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --auth-text: #f2f8f9;
+  --auth-muted: #7f99a3;
+  --auth-input-bg: rgba(16, 28, 35, 0.92);
+  --auth-input-border: rgba(112, 156, 172, 0.22);
+  --auth-input-focus: #42979d;
+  --teal-grad: linear-gradient(92deg, #358b92 0%, #24727a 55%, #1c5f67 100%);
+  --teal-accent: #4fb8be;
+
+  /* Backdrop Horizon Tokens (Night) */
+  --bg-mtn-back: rgba(18, 34, 43, 0.55);
+  --bg-mtn-front: rgba(11, 23, 30, 0.78);
+  --bg-floor-glow: rgba(21, 43, 54, 0.35);
+  --bg-stars-opacity: 0.75;
 
   /* Scenery Night Colors */
-  --sky-top: #091319;
-  --sky-bottom: #182b34;
-  --orb-bg: radial-gradient(circle at 35% 35%, #ffffff 0%, #dbe6ee 58%, #aabbc9 100%);
-  --orb-glow: 0 0 38px rgba(215, 234, 250, 0.45);
-  --orb-y: 56px;
-  --orb-x: 64%;
-  --stars-opacity: 0.92;
-  --craters-opacity: 0.55;
-  --mtn-far: #1c2e38;
-  --mtn-far-2: #223742;
-  --mtn-mid: #16262e;
-  --mtn-near: #111f26;
-  --hill-front: #0a1419;
-  --pine-color: #060d11;
-  --scenery-mist: rgba(24, 44, 54, 0.55);
+  --sky-top: #091217;
+  --sky-bottom: #15252e;
+  --stars-opacity: 0.94;
+  --mtn-far: #1a2933;
+  --mtn-far-2: #21323d;
+  --mtn-mid: #17252e;
+  --mtn-highlight: #2a3e4a;
+  --mtn-near-left: #121f27;
+  --mtn-near: #101c24;
+  --hill-mid: #0c171e;
+  --hill-front: #081015;
+  --pine-color: #050b0f;
+  --scenery-mist: rgba(26, 46, 56, 0.45);
+  --scenery-border: rgba(255, 255, 255, 0.08);
 
   /* Gallery Theme (Dark Mode) */
   --gal-bg: #0d0e10;
@@ -76,34 +82,39 @@
   --lb-frame-bg: rgba(255, 255, 255, 0.94);
 }
 
-/* Light Theme */
+/* Light Theme (Daytime Mode matching Man hinh dang nhap.mp4) */
 html[data-theme="light"] {
-  --auth-bg: #d9ecee;
-  --auth-card-bg: #eef7f8;
-  --auth-card-border: rgba(54, 130, 135, 0.18);
-  --auth-text: #132c33;
-  --auth-muted: #587982;
-  --auth-input-bg: #e1eff1;
-  --auth-input-border: rgba(65, 138, 145, 0.25);
-  --auth-input-focus: #2b8689;
-  --teal-grad: linear-gradient(92deg, #47a3a3 0%, #2c7f81 60%, #206468 100%);
-  --teal-accent: #217a7d;
+  --auth-bg: linear-gradient(180deg, #b8dbe6 0%, #98c1cf 62%, #7ba4b3 100%);
+  --auth-card-bg: linear-gradient(145deg, rgba(226, 244, 249, 0.92) 0%, rgba(203, 228, 236, 0.94) 100%);
+  --auth-card-border: rgba(255, 255, 255, 0.72);
+  --auth-card-shadow: 0 30px 72px rgba(34, 72, 86, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --auth-text: #10252d;
+  --auth-muted: #4b6d79;
+  --auth-input-bg: rgba(235, 247, 250, 0.9);
+  --auth-input-border: rgba(128, 174, 188, 0.42);
+  --auth-input-focus: #297a82;
+  --teal-grad: linear-gradient(92deg, #32858c 0%, #226c74 58%, #1a5860 100%);
+  --teal-accent: #1d747c;
 
-  --sky-top: #9bd1d8;
-  --sky-bottom: #d9eef0;
-  --orb-bg: radial-gradient(circle at 40% 40%, #fffdf5 0%, #fff3c4 65%, #ffe08a 100%);
-  --orb-glow: 0 0 52px rgba(255, 244, 196, 0.85);
-  --orb-y: 44px;
-  --orb-x: 32%;
+  --bg-mtn-back: rgba(123, 165, 180, 0.45);
+  --bg-mtn-front: rgba(92, 134, 150, 0.52);
+  --bg-floor-glow: rgba(230, 245, 250, 0.36);
+  --bg-stars-opacity: 0;
+
+  --sky-top: #9dc8d8;
+  --sky-bottom: #dfeff4;
   --stars-opacity: 0;
-  --craters-opacity: 0;
-  --mtn-far: #8cbcc4;
-  --mtn-far-2: #7caeb7;
-  --mtn-mid: #5d919c;
-  --mtn-near: #487b86;
-  --hill-front: #2f5c66;
-  --pine-color: #1d424b;
-  --scenery-mist: rgba(220, 240, 242, 0.65);
+  --mtn-far: #a9cbd7;
+  --mtn-far-2: #9abfd0;
+  --mtn-mid: #7ea7b8;
+  --mtn-highlight: #a5cad7;
+  --mtn-near-left: #628d9e;
+  --mtn-near: #558091;
+  --hill-mid: #3c6676;
+  --hill-front: #264c5a;
+  --pine-color: #1c3d49;
+  --scenery-mist: rgba(226, 242, 247, 0.68);
+  --scenery-border: rgba(255, 255, 255, 0.65);
 
   --gal-bg: #f4f1ea;
   --gal-surface: rgba(255, 255, 255, 0.88);
@@ -213,7 +224,7 @@ button, input, textarea, select {
 }
 
 /* =========================================================================
-   1. MÀN HÌNH ĐĂNG NHẬP CHÚ CÚ + CẢNH NÚI RỪNG NGÀY/ĐÊM
+   1. MÀN HÌNH ĐĂNG NHẬP ĐÈN PIN + CÚ ĐÊM 3D + CẢNH NÚI RỪNG NGÀY/ĐÊM
    ========================================================================= */
 .auth-view {
   min-height: 100dvh;
@@ -225,7 +236,53 @@ button, input, textarea, select {
   justify-content: center;
   padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
   position: relative;
-  transition: background 0.65s ease, color 0.5s ease;
+  overflow: hidden;
+  isolation: isolate;
+  transition: background 0.75s ease, color 0.55s ease;
+}
+
+/* Hậu cảnh núi mờ & bầu trời sao phía ngoài Card giống hệt video */
+.auth-backdrop-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bg-star {
+  position: absolute;
+  color: rgba(235, 248, 255, 0.82);
+  font-size: 13px;
+  opacity: var(--bg-stars-opacity);
+  transition: opacity 0.7s ease;
+  animation: twinkle 4.2s infinite ease-in-out;
+}
+.bg-star.bs-1 { top: 4.5%; left: 23%; font-size: 15px; }
+.bg-star.bs-2 { top: 11%; left: 68%; animation-delay: 1.1s; }
+.bg-star.bs-3 { top: 8%; right: 16%; font-size: 11px; animation-delay: 2.2s; }
+.bg-star.bs-4 { top: 22%; left: 9%; animation-delay: 1.7s; }
+.bg-star.bs-5 { top: 18%; right: 8%; animation-delay: 2.9s; }
+
+.bg-horizon-svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 44%;
+}
+.bg-horizon-svg .bg-mtn-back {
+  fill: var(--bg-mtn-back);
+  transition: fill 0.75s ease;
+}
+.bg-horizon-svg .bg-mtn-front {
+  fill: var(--bg-mtn-front);
+  transition: fill 0.75s ease;
+}
+.bg-horizon-svg .bg-floor-glow {
+  fill: var(--bg-floor-glow);
+  transition: fill 0.75s ease;
 }
 
 .auth-floating-bar {
@@ -259,47 +316,102 @@ button, input, textarea, select {
   border-color: transparent;
 }
 
-html[data-theme="dark"] .floating-theme-btn .icon-sun { display: none; }
-html[data-theme="light"] .floating-theme-btn .icon-moon { display: none; }
-
 .auth-card {
+  position: relative;
   width: 100%;
-  max-width: 950px;
-  min-height: 550px;
+  max-width: 850px;
+  min-height: 515px;
   background: var(--auth-card-bg);
   border: 1px solid var(--auth-card-border);
   border-radius: 26px;
-  padding: 15px;
+  padding: 16px;
   display: grid;
-  grid-template-columns: 43% 57%;
-  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.34);
-  transition: background 0.65s ease, border-color 0.5s ease;
+  grid-template-columns: 42% 58%;
+  box-shadow: var(--auth-card-shadow);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  overflow: hidden;
+  transition: background 0.72s ease, border-color 0.6s ease, box-shadow 0.72s ease;
 }
 
+/* Nút X tròn ở góc trên bên phải của Card */
+.auth-close-circle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--auth-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 24;
+  transition: background 0.22s ease, color 0.22s ease, transform 0.2s ease;
+}
+html[data-theme="light"] .auth-close-circle {
+  background: rgba(16, 48, 58, 0.08);
+  border-color: rgba(16, 48, 58, 0.1);
+  color: #3f616d;
+}
+.auth-close-circle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--auth-text);
+  transform: scale(1.05);
+}
+
+/* Lớp phủ Chùm sáng đèn pin ấm áp (chỉ bật ở Ban đêm) */
+.flashlight-beam-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  opacity: 1;
+  mix-blend-mode: screen;
+  transition: opacity 0.45s ease;
+}
+html[data-theme="light"] .flashlight-beam-overlay,
+.auth-card.beam-hidden .flashlight-beam-overlay {
+  opacity: 0;
+}
+.flashlight-beam-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Khung tranh Phong cảnh Núi rừng Ngày / Đêm bên trái */
 .auth-scenery {
   position: relative;
-  border-radius: 19px;
+  border-radius: 18px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 28px 26px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 30px 24px 32px;
+  border: 1px solid var(--scenery-border);
   isolation: isolate;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 0.65s ease;
 }
 
 .sky-gradient {
   position: absolute;
   inset: 0;
-  z-index: -3;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 78%);
-  transition: background 0.7s ease;
+  z-index: -4;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 76%);
+  transition: background 0.75s ease;
 }
 
 .stars-layer {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   opacity: var(--stars-opacity);
   transition: opacity 0.65s ease;
   pointer-events: none;
@@ -307,47 +419,81 @@ html[data-theme="light"] .floating-theme-btn .icon-moon { display: none; }
 
 .star {
   position: absolute;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 11px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10px;
   animation: twinkle 3.6s infinite ease-in-out;
 }
-.star.s1 { top: 14%; left: 18%; }
-.star.s2 { top: 22%; left: 42%; animation-delay: 0.9s; font-size: 14px; }
-.star.s3 { top: 11%; left: 78%; animation-delay: 1.7s; }
-.star.s4 { top: 29%; left: 26%; animation-delay: 2.3s; }
-.star.s5 { top: 34%; left: 82%; animation-delay: 1.2s; font-size: 9px; }
-.star.s6 { top: 18%; left: 56%; animation-delay: 2.8s; }
+.star.s1 { top: 12%; left: 15%; font-size: 12px; }
+.star.s2 { top: 20%; left: 37%; animation-delay: 0.8s; font-size: 12px; }
+.star.s3 { top: 10%; left: 53%; animation-delay: 1.5s; }
+.star.s4 { top: 27%; left: 21%; animation-delay: 2.2s; }
+.star.s5 { top: 31%; left: 86%; animation-delay: 1.1s; font-size: 9px; }
+.star.s6 { top: 15%; left: 86%; animation-delay: 2.6s; }
+.star.s7 { top: 36%; left: 12%; animation-delay: 1.9s; }
+.star.s8 { top: 23%; left: 52%; animation-delay: 3.1s; }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  0%, 100% { opacity: 0.32; transform: scale(0.88); }
   50% { opacity: 1; transform: scale(1.15); }
 }
 
-.celestial-orb {
+/* Sân khấu chuyển giao Mặt Trăng (bên phải) <-> Mặt Trời (bên trái) lặn/mọc sau núi */
+.celestial-stage {
   position: absolute;
-  top: var(--orb-y);
-  left: var(--orb-x);
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: var(--orb-bg);
-  box-shadow: var(--orb-glow);
+  inset: 0;
   z-index: -2;
-  transition: top 0.8s cubic-bezier(0.34, 1.4, 0.64, 1),
-              left 0.8s cubic-bezier(0.34, 1.4, 0.64, 1),
-              background 0.7s ease,
-              box-shadow 0.7s ease;
+  pointer-events: none;
+}
+
+.moon-orb {
+  position: absolute;
+  top: 52px;
+  left: 63%;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, #ffffff 0%, #e4edf2 54%, #9fb1be 100%);
+  box-shadow: 0 0 36px rgba(220, 238, 252, 0.42);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: transform 0.82s cubic-bezier(0.34, 1.28, 0.64, 1),
+              opacity 0.58s ease;
 }
 
 .moon-craters {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  opacity: var(--craters-opacity);
-  transition: opacity 0.6s ease;
+  opacity: 0.55;
   background-image:
-    radial-gradient(circle at 65% 36%, rgba(130, 148, 165, 0.38) 0 5px, transparent 6px),
-    radial-gradient(circle at 42% 66%, rgba(130, 148, 165, 0.3) 0 8px, transparent 9px);
+    radial-gradient(circle at 66% 36%, rgba(124, 142, 158, 0.42) 0 5px, transparent 6px),
+    radial-gradient(circle at 42% 66%, rgba(124, 142, 158, 0.32) 0 8px, transparent 9px),
+    radial-gradient(circle at 30% 38%, rgba(124, 142, 158, 0.22) 0 4px, transparent 5px);
+}
+
+.sun-orb {
+  position: absolute;
+  top: 56px;
+  left: 22%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, #fffef6 0%, #fde8a9 62%, #f4cf76 100%);
+  box-shadow: 0 0 48px rgba(255, 238, 175, 0.92), 0 0 90px rgba(255, 244, 200, 0.55);
+  opacity: 0;
+  transform: translateY(155px) scale(0.76);
+  transition: transform 0.85s cubic-bezier(0.28, 1.26, 0.58, 1),
+              opacity 0.6s ease;
+}
+
+/* Khi chuyển sang Ban ngày: Trăng lặn xuống sau đỉnh núi phải, Mặt Trời mọc lên bên đỉnh núi trái */
+html[data-theme="light"] .moon-orb {
+  opacity: 0;
+  transform: translateY(155px) scale(0.78);
+}
+html[data-theme="light"] .sun-orb {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .landscape-svg {
@@ -358,128 +504,270 @@ html[data-theme="light"] .floating-theme-btn .icon-moon { display: none; }
   z-index: -1;
 }
 
-.landscape-svg .mtn-far { fill: var(--mtn-far); transition: fill 0.65s ease; }
-.landscape-svg .mtn-far-2 { fill: var(--mtn-far-2); transition: fill 0.65s ease; }
-.landscape-svg .mtn-mid { fill: var(--mtn-mid); transition: fill 0.65s ease; }
-.landscape-svg .mtn-near { fill: var(--mtn-near); transition: fill 0.65s ease; }
-.landscape-svg .hill-front { fill: var(--hill-front); transition: fill 0.65s ease; }
-.landscape-svg .pine-trees polygon { fill: var(--pine-color); transition: fill 0.65s ease; }
+.landscape-svg .mtn-far { fill: var(--mtn-far); transition: fill 0.7s ease; }
+.landscape-svg .mtn-far-2 { fill: var(--mtn-far-2); transition: fill 0.7s ease; }
+.landscape-svg .mtn-mid { fill: var(--mtn-mid); transition: fill 0.7s ease; }
+.landscape-svg .mtn-mid-lit { fill: url(#mtnLitLeft); opacity: 0.72; transition: opacity 0.7s ease; }
+.landscape-svg .mtn-near-left { fill: var(--mtn-near-left); transition: fill 0.7s ease; }
+.landscape-svg .mtn-near { fill: var(--mtn-near); transition: fill 0.7s ease; }
+.landscape-svg .hill-mid { fill: var(--hill-mid); transition: fill 0.7s ease; }
+.landscape-svg .hill-front { fill: var(--hill-front); transition: fill 0.7s ease; }
+.landscape-svg .pine-trees polygon { fill: var(--pine-color); transition: fill 0.7s ease; }
 
 .scenery-caption {
   position: relative;
   z-index: 2;
   color: #f4fbfb;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+  max-width: 280px;
+  margin: 0 auto;
 }
 
 .scenery-caption h2 {
-  font-size: 1.5rem;
+  font-size: 1.48rem;
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   letter-spacing: -0.02em;
 }
 
 .scenery-caption p {
-  font-size: 0.88rem;
-  line-height: 1.55;
-  color: rgba(238, 249, 250, 0.88);
+  font-size: 0.82rem;
+  line-height: 1.56;
+  color: rgba(235, 247, 249, 0.84);
 }
 
+/* Cột Form bên phải */
 .auth-form-panel {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 26px 32px;
+  padding: 28px 38px;
+  z-index: 10;
 }
 
 .auth-form-inner {
   width: 100%;
-  max-width: 390px;
+  max-width: 375px;
 }
 
 .auth-title {
   text-align: center;
-  font-size: 1.9rem;
+  font-size: 1.88rem;
   font-weight: 700;
-  margin-bottom: 42px;
+  margin-bottom: 38px;
   letter-spacing: -0.02em;
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .owl-input-stage {
   position: relative;
-  margin-top: 14px;
+  margin-top: 6px;
+}
+
+/* Khung cắt mép trên ô Email để Chú Cú trồi lên / lặn xuống mượt như thò đầu khỏi mép hộp */
+.owl-perch-clip {
+  position: absolute;
+  left: 8px;
+  bottom: 100%;
+  width: 84px;
+  height: 76px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
 }
 
 .owl-mascot {
   position: absolute;
-  top: -62px;
-  left: 16px;
-  width: 74px;
-  height: 72px;
-  z-index: 5;
-  pointer-events: none;
+  left: 8px;
+  bottom: -6px;
+  width: 62px;
+  height: 64px;
   transform-origin: bottom center;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
+  /* Mặc định ẩn nấp dưới gờ ô Email, chỉ ló lên khi gõ Email hoặc khi đèn pin rọi trúng! */
+  transform: translateY(68px) scale(0.92);
+  opacity: 0;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.38));
+  transition: transform 0.38s cubic-bezier(0.26, 1.32, 0.56, 1),
+              opacity 0.25s ease,
+              filter 0.3s ease;
+}
+
+.owl-mascot.owl-visible {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.owl-mascot.owl-lit {
+  filter: drop-shadow(0 0 14px rgba(255, 232, 162, 0.48)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+}
+
+/* Ban ngày chú cú đêm đi ngủ hoàn toàn */
+html[data-theme="light"] .owl-mascot {
+  transform: translateY(70px) scale(0.9) !important;
+  opacity: 0 !important;
 }
 
 .owl-svg { width: 100%; height: 100%; overflow: visible; }
-.owl-ear { fill: #536973; }
-.owl-body { fill: #69818c; }
-.owl-belly { fill: #bccbd1; }
-.owl-eye-ring { fill: #485d67; }
-.owl-eye-white { fill: #f9fcfd; }
-.owl-beak { fill: #eab354; }
-.owl-claws ellipse { fill: #d69d45; }
-.owl-pupil { transition: transform 0.12s ease-out; }
-.owl-eyelid { fill: none; stroke: #485d67; stroke-width: 0; stroke-linecap: round; transition: stroke-width 0.2s ease; }
-.owl-wing { fill: #536973; transition: transform 0.36s cubic-bezier(0.34, 1.45, 0.64, 1); }
-.wing-left { transform-origin: 26px 68px; }
-.wing-right { transform-origin: 94px 68px; }
+.owl-pupil { transition: transform 0.1s ease-out; }
+.owl-eyelid {
+  fill: none;
+  stroke: #374750;
+  stroke-width: 0;
+  stroke-linecap: round;
+  transition: stroke-width 0.16s ease;
+}
+.owl-mascot.blinking .owl-eyelid { stroke-width: 13; }
 
-.owl-mascot.covering-eyes .wing-left { transform: translate(14px, -22px) rotate(44deg) scale(1.08); }
-.owl-mascot.covering-eyes .wing-right { transform: translate(-14px, -22px) rotate(-44deg) scale(1.08); }
-.owl-mascot.peeking-eyes .wing-left { transform: translate(14px, -22px) rotate(44deg) scale(1.08); }
-.owl-mascot.peeking-eyes .wing-right { transform: translate(-4px, -7px) rotate(-14deg); }
-.owl-mascot.peeking-eyes #owlPupilRight { transform: translate(0px, 2px); }
-.owl-mascot.blinking .owl-eyelid { stroke-width: 12; }
-
-.input-group { position: relative; width: 100%; }
+.input-group {
+  position: relative;
+  width: 100%;
+  z-index: 6;
+}
 
 /* Font-size >= 16px prevents iOS Safari automatic zoom-in on input focus! */
 .input-group input {
   width: 100%;
-  height: 52px;
-  padding: 0 16px;
-  border-radius: 14px;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 13px;
   border: 1.5px solid var(--auth-input-border);
   background: var(--auth-input-bg);
   color: var(--auth-text);
-  font-size: 16px;
+  font-size: 15px;
   outline: none;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.55s ease, color 0.35s ease;
 }
 
-.input-group input::placeholder { color: var(--auth-muted); opacity: 0.78; }
+@media (max-width: 860px) {
+  .input-group input { font-size: 16px; }
+}
+
+.input-group input::placeholder {
+  color: var(--auth-muted);
+  opacity: 0.72;
+}
 .input-group input:focus {
   border-color: var(--auth-input-focus);
-  box-shadow: 0 0 0 4px rgba(77, 182, 172, 0.16);
+  box-shadow: 0 0 0 3px rgba(66, 151, 157, 0.16);
 }
 
-.password-group input { padding-right: 48px; }
+/* =========================================================================
+   Ô MẬT KHẨU + HIỆU ỨNG ĐÈN PIN RỌI LỘ CHỮ THEO GÓC CHIẾU (SPOTLIGHT MASK)
+   ========================================================================= */
+.password-group {
+  --reveal-start: 100%;
+  --reveal-end: 100%;
+  --reveal-feather: 22px;
+}
 
-.pwd-eye-btn {
+.password-group input {
+  padding-right: 52px;
+  letter-spacing: 0.04em;
+}
+
+/* Khi hiệu ứng rọi đèn pin đang kích hoạt trên ô mật khẩu có chữ:
+   ẩn màu chữ gốc của input (giữ nguyên con trỏ nhấp nháy caret-color)
+   để lớp văn bản kép (chấm tròn + chữ thật cắt theo vùng sáng) hiển thị mượt mà! */
+.password-group.spotlight-ready input {
+  color: transparent !important;
+  caret-color: var(--auth-text);
+}
+
+.pwd-spotlight-mirror {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 18px;
+  right: 52px;
+  display: none;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  white-space: pre;
+}
+
+@media (max-width: 860px) {
+  .pwd-spotlight-mirror { font-size: 16px; }
+}
+
+.password-group.spotlight-ready .pwd-spotlight-mirror {
+  display: flex;
+}
+
+.pwd-mirror-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  white-space: pre;
+}
+
+/* Lớp dấu chấm ••• hiển thị ở vùng tối bên ngoài chùm sáng đèn pin */
+.pwd-dots-layer {
+  color: var(--auth-text);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--reveal-start) - var(--reveal-feather)),
+    transparent calc(var(--reveal-start) + 4px),
+    transparent calc(var(--reveal-end) - 4px),
+    #000 calc(var(--reveal-end) + var(--reveal-feather)),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--reveal-start) - var(--reveal-feather)),
+    transparent calc(var(--reveal-start) + 4px),
+    transparent calc(var(--reveal-end) - 4px),
+    #000 calc(var(--reveal-end) + var(--reveal-feather)),
+    #000 100%
+  );
+}
+
+/* Lớp chữ mật khẩu thật tỏa sáng ấm áp đúng tại dải ánh đèn pin chiếu qua */
+.pwd-plain-layer {
+  color: #fff6dc;
+  text-shadow: 0 0 10px rgba(255, 224, 140, 0.55);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent calc(var(--reveal-start) - var(--reveal-feather)),
+    #000 calc(var(--reveal-start) + 4px),
+    #000 calc(var(--reveal-end) - 4px),
+    transparent calc(var(--reveal-end) + var(--reveal-feather)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent calc(var(--reveal-start) - var(--reveal-feather)),
+    #000 calc(var(--reveal-start) + 4px),
+    #000 calc(var(--reveal-end) - 4px),
+    transparent calc(var(--reveal-end) + var(--reveal-feather)),
+    transparent 100%
+  );
+}
+
+/* Nút Đèn Pin (Ban đêm) / Con mắt gạch chéo (Ban ngày) */
+.pwd-lamp-btn {
   position: absolute;
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   border: none;
   background: transparent;
@@ -488,35 +776,90 @@ html[data-theme="light"] .floating-theme-btn .icon-moon { display: none; }
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  z-index: 20;
+  transition: transform 0.18s ease, color 0.25s ease;
+}
+.pwd-lamp-btn:hover {
+  color: var(--auth-text);
+}
+.pwd-lamp-btn:active {
+  transform: translateY(-50%) scale(0.92);
 }
 
-.auth-aux-row { display: flex; justify-content: flex-end; margin-top: -4px; }
-.link-subtle { background: none; border: none; color: var(--auth-muted); font-size: 0.85rem; cursor: pointer; }
-.link-accent { background: none; border: none; color: var(--teal-accent); font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; }
+.flashlight-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 55% 50%;
+  filter: drop-shadow(0 0 6px rgba(255, 224, 130, 0.45));
+  will-change: transform;
+}
+
+.day-eye-icon {
+  color: #5b7b87;
+}
+
+.auth-aux-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -3px;
+}
+.link-subtle {
+  background: none;
+  border: none;
+  color: var(--auth-muted);
+  font-size: 0.81rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.link-subtle:hover { color: var(--auth-text); }
+
+.link-accent {
+  background: none;
+  border: none;
+  color: var(--teal-accent);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-accent:hover { text-decoration: underline; }
 
 .btn-teal-primary {
-  height: 52px;
+  height: 50px;
   border: none;
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--teal-grad);
   color: #ffffff;
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   cursor: pointer;
-  box-shadow: 0 12px 26px rgba(34, 118, 121, 0.34);
+  box-shadow: 0 12px 26px rgba(28, 98, 106, 0.36);
+  transition: filter 0.2s ease, transform 0.16s ease, box-shadow 0.25s ease;
+}
+.btn-teal-primary:hover {
+  filter: brightness(1.06);
+}
+.btn-teal-primary:active {
+  transform: translateY(1px);
 }
 .btn-teal-primary:disabled { opacity: 0.65; cursor: wait; }
 
-.auth-switch-line { text-align: center; font-size: 0.88rem; color: var(--auth-muted); margin-top: 4px; }
+.auth-switch-line {
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--auth-muted);
+  margin-top: 3px;
+}
 
 .auth-alert {
   padding: 11px 14px;
   border-radius: 12px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   line-height: 1.45;
   background: rgba(235, 87, 87, 0.14);
   border: 1px solid rgba(235, 87, 87, 0.38);
@@ -1489,17 +1832,18 @@ html[data-theme="dark"] .pwa-installed-ok {
   }
 
   .auth-scenery {
-    min-height: 155px;
-    padding: 16px 18px;
+    min-height: 168px;
+    padding: 18px 18px 20px;
     border-radius: 16px;
   }
-  .celestial-orb { width: 46px; height: 46px; top: 22px; }
-  .scenery-caption h2 { font-size: 1.18rem; margin-bottom: 4px; }
-  .scenery-caption p { font-size: 0.78rem; line-height: 1.4; }
+  .moon-orb, .sun-orb { width: 44px; height: 44px; top: 24px; }
+  .scenery-caption h2 { font-size: 1.2rem; margin-bottom: 5px; }
+  .scenery-caption p { font-size: 0.78rem; line-height: 1.42; }
 
-  .auth-form-panel { padding: 30px 14px 16px; }
-  .auth-title { font-size: 1.55rem; margin-bottom: 36px; }
-  .owl-mascot { width: 66px; height: 64px; top: -55px; left: 12px; }
+  .auth-form-panel { padding: 28px 14px 16px; }
+  .auth-title { font-size: 1.58rem; margin-bottom: 34px; }
+  .owl-perch-clip { width: 76px; height: 70px; left: 6px; }
+  .owl-mascot { width: 56px; height: 58px; left: 6px; }
 
   /* Gallery Mobile App Layout */
   .gallery-topbar {

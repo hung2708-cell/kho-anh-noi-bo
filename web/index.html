@@ -26,36 +26,87 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <!-- =====================================================================
-       1. MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (CHÚ CÚ TƯƠNG TÁC + NÚI RỪNG NGÀY/ĐÊM)
+       1. MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (ĐÈN PIN CHÙM SÁNG + CÚ ĐÊM + NÚI RỪNG NGÀY/ĐÊM)
        ===================================================================== -->
   <section id="authView" class="auth-view">
+    <!-- Bầu trời sao & sương núi nền phía sau thẻ đăng nhập -->
+    <div class="auth-backdrop-scene" aria-hidden="true">
+      <span class="bg-star bs-1">✦</span>
+      <span class="bg-star bs-2">•</span>
+      <span class="bg-star bs-3">✦</span>
+      <span class="bg-star bs-4">•</span>
+      <span class="bg-star bs-5">•</span>
+      <svg class="bg-horizon-svg" viewBox="0 0 1440 420" preserveAspectRatio="none">
+        <polygon class="bg-mtn-back" points="-80,420 210,165 510,360 880,190 1230,350 1520,145 1520,420" />
+        <polygon class="bg-mtn-front" points="-60,420 120,240 420,420 760,260 1120,420 1390,220 1520,420" />
+        <rect class="bg-floor-glow" x="0" y="310" width="1440" height="110" />
+      </svg>
+    </div>
+
     <div class="auth-floating-bar">
       <button id="authInstallBtn" class="floating-theme-btn install-chip hidden" type="button">
         <span>📲 Cài App</span>
       </button>
-      <button id="authThemeToggle" class="floating-theme-btn" type="button" title="Chuyển chế độ Ngày / Đêm">
-        <span class="icon-sun">☀️</span>
-        <span class="icon-moon">🌙</span>
-        <span class="theme-label" id="authThemeLabel">Ban đêm</span>
-      </button>
     </div>
 
-    <div class="auth-card">
-      <!-- Khung cảnh Núi rừng Ngày / Đêm bên trái (trên Mobile thu gọn thành Header Panorama tinh tế) -->
+    <div id="authCard" class="auth-card">
+      <!-- Nút đóng góc trên phải chuẩn thiết kế modal trong video -->
+      <button id="authCardCloseBtn" class="auth-close-circle" type="button" aria-label="Đặt lại khung đăng nhập" title="Làm mới khung đăng nhập">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <!-- Lớp phủ Chùm sáng đèn pin xoay theo con trỏ chuột (Ban đêm) -->
+      <div id="flashlightBeamOverlay" class="flashlight-beam-overlay" aria-hidden="true">
+        <svg id="flashlightBeamSvg" class="flashlight-beam-svg" width="100%" height="100%">
+          <defs>
+            <linearGradient id="beamConeGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-480" y2="0">
+              <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.72" />
+              <stop offset="16%" stop-color="#ffe293" stop-opacity="0.44" />
+              <stop offset="52%" stop-color="#f7cd74" stop-opacity="0.18" />
+              <stop offset="85%" stop-color="#eab95c" stop-opacity="0.05" />
+              <stop offset="100%" stop-color="#eab95c" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="beamCoreGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-420" y2="0">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.68" />
+              <stop offset="24%" stop-color="#ffebb0" stop-opacity="0.32" />
+              <stop offset="72%" stop-color="#ffd97d" stop-opacity="0.07" />
+              <stop offset="100%" stop-color="#ffd97d" stop-opacity="0" />
+            </linearGradient>
+            <filter id="beamSoftBlur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+          </defs>
+          <g id="beamTransformGroup" filter="url(#beamSoftBlur)">
+            <polygon id="beamOuterPoly" points="0,-5 -560,-105 -560,105 0,5" fill="url(#beamConeGrad)" />
+            <polygon id="beamInnerPoly" points="0,-2.5 -460,-46 -460,46 0,2.5" fill="url(#beamCoreGrad)" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Khung cảnh Núi rừng Ngày / Đêm bên trái -->
       <div class="auth-scenery">
         <div class="sky-gradient"></div>
 
-        <div class="stars-layer">
+        <div class="stars-layer" aria-hidden="true">
           <span class="star s1">✦</span>
           <span class="star s2">•</span>
-          <span class="star s3">✦</span>
+          <span class="star s3">•</span>
           <span class="star s4">•</span>
           <span class="star s5">✦</span>
           <span class="star s6">•</span>
+          <span class="star s7">•</span>
+          <span class="star s8">•</span>
         </div>
 
-        <div class="celestial-orb">
-          <div class="moon-craters"></div>
+        <!-- Mặt Trăng lặn xuống / Mặt Trời mọc lên mượt mà -->
+        <div class="celestial-stage" aria-hidden="true">
+          <div class="moon-orb">
+            <div class="moon-craters"></div>
+          </div>
+          <div class="sun-orb"></div>
         </div>
 
         <svg class="landscape-svg" viewBox="0 0 420 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -64,67 +115,151 @@
               <stop offset="0%" stop-color="rgba(255,255,255,0)" />
               <stop offset="100%" stop-color="var(--scenery-mist)" />
             </linearGradient>
+            <linearGradient id="mtnLitLeft" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--mtn-highlight)" />
+              <stop offset="100%" stop-color="var(--mtn-mid)" />
+            </linearGradient>
           </defs>
-          <polygon class="mtn-far" points="-40,420 95,215 225,380" />
-          <polygon class="mtn-far-2" points="145,420 295,195 450,410" />
-          <rect x="0" y="270" width="420" height="120" fill="url(#mistGrad)" />
-          <polygon class="mtn-mid" points="-30,460 140,265 310,460" />
-          <polygon class="mtn-near" points="160,470 345,275 470,470" />
-          <path class="hill-front" d="M0,415 Q130,385 260,420 T420,410 L420,520 L0,520 Z" />
+          <!-- Dãy núi xa mờ sương -->
+          <polygon class="mtn-far" points="-30,380 88,215 215,365" />
+          <polygon class="mtn-far-2" points="165,385 312,188 455,375" />
+          <!-- Đỉnh núi trung tâm đa diện có sườn đón ánh trăng/nắng -->
+          <polygon class="mtn-mid" points="55,425 205,198 355,425" />
+          <polygon class="mtn-mid-lit" points="205,198 258,288 212,355 186,296" />
+          <rect x="0" y="255" width="420" height="135" fill="url(#mistGrad)" />
+          <!-- Đồi tiền cảnh nhiều lớp -->
+          <polygon class="mtn-near-left" points="-40,450 96,268 250,450" />
+          <polygon class="mtn-near" points="175,455 348,262 475,455" />
+          <path class="hill-mid" d="M-10,396 Q115,358 245,395 T430,378 L430,520 L-10,520 Z" />
+          <path class="hill-front" d="M-10,425 Q150,392 295,432 T430,418 L430,520 L-10,520 Z" />
+          <!-- Hàng cây thông hai bên sườn đồi -->
           <g class="pine-trees">
-            <polygon points="38,370 22,420 54,420" />
-            <polygon points="38,350 26,390 50,390" />
-            <polygon points="68,382 55,428 81,428" />
-            <polygon points="338,365 320,420 356,420" />
-            <polygon points="338,342 325,385 351,385" />
-            <polygon points="374,378 358,430 390,430" />
-            <polygon points="374,358 362,396 386,396" />
+            <g transform="translate(26, 336) scale(0.88)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
+            <g transform="translate(56, 355) scale(0.72)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
+            <g transform="translate(82, 372) scale(0.54)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
+            <g transform="translate(324, 358) scale(0.64)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
+            <g transform="translate(348, 340) scale(0.82)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
+            <g transform="translate(376, 324) scale(0.95)">
+              <polygon points="18,0 2,34 34,34" />
+              <polygon points="18,18 0,56 36,56" />
+              <polygon points="18,38 -3,78 39,78" />
+            </g>
           </g>
         </svg>
 
         <div class="scenery-caption">
-          <h2>Không gian ảnh nội bộ</h2>
-          <p>Lưu giữ kỷ niệm chung sắc nét, đồng bộ trực tiếp lên Google Drive và xem mượt trên mọi thiết bị.</p>
+          <h2>Quản lý công việc</h2>
+          <p>Đăng nhập để quản lý công việc, theo dõi tiến độ dự án và phối hợp cùng đội ngũ.</p>
         </div>
       </div>
 
-      <!-- Khung Form Đăng nhập / Đăng ký + Chú Cú Tương Tác -->
+      <!-- Khung Form Đăng nhập / Đăng ký + Chú Cú Đêm & Đèn Pin Soi Mật Khẩu -->
       <div class="auth-form-panel">
         <div class="auth-form-inner">
           <h1 id="authHeading" class="auth-title">Đăng nhập</h1>
 
           <form id="loginForm" class="auth-form" autocomplete="on">
             <div class="owl-input-stage">
-              <div id="interactiveOwl" class="owl-mascot" aria-hidden="true">
-                <svg viewBox="0 0 120 115" class="owl-svg">
-                  <path class="owl-ear" d="M28,28 L19,10 L42,20 Z" />
-                  <path class="owl-ear" d="M92,28 L101,10 L78,20 Z" />
-                  <ellipse class="owl-body" cx="60" cy="64" rx="38" ry="42" />
-                  <ellipse class="owl-belly" cx="60" cy="76" rx="25" ry="25" />
-                  <circle class="owl-eye-ring" cx="44" cy="48" r="14" />
-                  <circle class="owl-eye-ring" cx="76" cy="48" r="14" />
-                  <circle class="owl-eye-white" cx="44" cy="48" r="11.5" />
-                  <circle class="owl-eye-white" cx="76" cy="48" r="11.5" />
-                  <g id="owlPupilLeft" class="owl-pupil">
-                    <circle cx="44" cy="48" r="6.2" fill="#131c21" />
-                    <circle cx="41.8" cy="45.5" r="2.1" fill="#ffffff" />
-                  </g>
-                  <g id="owlPupilRight" class="owl-pupil">
-                    <circle cx="76" cy="48" r="6.2" fill="#131c21" />
-                    <circle cx="73.8" cy="45.5" r="2.1" fill="#ffffff" />
-                  </g>
-                  <path class="owl-eyelid lid-left" d="M32,48 Q44,36 56,48" />
-                  <path class="owl-eyelid lid-right" d="M64,48 Q76,36 88,48" />
-                  <polygon class="owl-beak" points="60,53 55,61 65,61" />
-                  <path class="owl-wing wing-left" d="M22,60 C12,72 16,94 31,96 C38,90 36,72 28,62 Z" />
-                  <path class="owl-wing wing-right" d="M98,60 C108,72 104,94 89,96 C82,90 84,72 92,62 Z" />
-                  <g class="owl-claws">
-                    <ellipse cx="43" cy="105" rx="3.2" ry="4.5" />
-                    <ellipse cx="49" cy="105" rx="3.2" ry="4.5" />
-                    <ellipse cx="71" cy="105" rx="3.2" ry="4.5" />
-                    <ellipse cx="77" cy="105" rx="3.2" ry="4.5" />
-                  </g>
-                </svg>
+              <!-- Chú Cú Đêm 3D mềm mại ló lên từ mép trên ô Email khi gõ hoặc khi rọi đèn pin tới -->
+              <div class="owl-perch-clip" aria-hidden="true">
+                <div id="interactiveOwl" class="owl-mascot">
+                  <svg viewBox="0 0 120 122" class="owl-svg">
+                    <defs>
+                      <radialGradient id="owlHeadGrad" cx="50%" cy="38%" r="60%">
+                        <stop offset="0%" stop-color="#8b9da7" />
+                        <stop offset="60%" stop-color="#60737d" />
+                        <stop offset="100%" stop-color="#3c4c55" />
+                      </radialGradient>
+                      <radialGradient id="owlBellyGrad" cx="50%" cy="42%" r="55%">
+                        <stop offset="0%" stop-color="#dde6ea" />
+                        <stop offset="72%" stop-color="#aebec6" />
+                        <stop offset="100%" stop-color="#7f939d" />
+                      </radialGradient>
+                      <radialGradient id="owlIrisGrad" cx="42%" cy="40%" r="58%">
+                        <stop offset="0%" stop-color="#e3eef3" />
+                        <stop offset="72%" stop-color="#9cb2bd" />
+                        <stop offset="100%" stop-color="#5d727d" />
+                      </radialGradient>
+                    </defs>
+                    <!-- Hai chùm tai cú mèo nhọn -->
+                    <path class="owl-ear" d="M31,34 C22,22 18,11 21,7 C27,10 37,18 45,25 Z" fill="#4c5e68" />
+                    <path class="owl-ear-inner" d="M31,30 C25,21 23,14 24,11 C28,13 35,19 41,25 Z" fill="#778a94" />
+                    <path class="owl-ear" d="M89,34 C98,22 102,11 99,7 C93,10 83,18 75,25 Z" fill="#4c5e68" />
+                    <path class="owl-ear-inner" d="M89,30 C95,21 97,14 96,11 C92,13 85,19 79,25 Z" fill="#778a94" />
+
+                    <!-- Thân & đầu lông vũ mịn -->
+                    <path d="M24,62 C22,33 37,18 60,18 C83,18 98,33 96,62 C95,93 82,114 60,114 C38,114 25,93 24,62 Z" fill="url(#owlHeadGrad)" />
+                    <!-- Bụng lông sáng lốm đốm -->
+                    <ellipse cx="60" cy="84" rx="25" ry="26" fill="url(#owlBellyGrad)" />
+                    <g fill="#5b6e78" opacity="0.45">
+                      <path d="M47,76 Q50,80 53,76" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                      <path d="M57,74 Q60,78 63,74" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                      <path d="M67,76 Q70,80 73,76" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                      <path d="M51,86 Q54,90 57,86" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                      <path d="M63,86 Q66,90 69,86" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                      <path d="M57,96 Q60,100 63,96" stroke="#536670" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Đĩa mặt cú & vòng mắt sâu -->
+                    <circle cx="43" cy="48" r="15.5" fill="#374750" />
+                    <circle cx="77" cy="48" r="15.5" fill="#374750" />
+                    <circle cx="43" cy="48" r="12.6" fill="url(#owlIrisGrad)" />
+                    <circle cx="77" cy="48" r="12.6" fill="url(#owlIrisGrad)" />
+
+                    <!-- Đồng tử liếc theo con trỏ / đèn pin -->
+                    <g id="owlPupilLeft" class="owl-pupil">
+                      <circle cx="43" cy="48" r="7.8" fill="#10181d" />
+                      <circle cx="40.2" cy="45" r="2.6" fill="#ffffff" />
+                      <circle cx="45.8" cy="50.8" r="1.1" fill="rgba(255,255,255,0.65)" />
+                    </g>
+                    <g id="owlPupilRight" class="owl-pupil">
+                      <circle cx="77" cy="48" r="7.8" fill="#10181d" />
+                      <circle cx="74.2" cy="45" r="2.6" fill="#ffffff" />
+                      <circle cx="79.8" cy="50.8" r="1.1" fill="rgba(255,255,255,0.65)" />
+                    </g>
+
+                    <!-- Mí mắt chớp tự nhiên & chân mày chữ V -->
+                    <path class="owl-eyelid" d="M29,48 Q43,34 57,48" />
+                    <path class="owl-eyelid" d="M63,48 Q77,34 91,48" />
+                    <path d="M32,33 Q46,42 58,45 Q60,46 62,45 Q74,42 88,33" fill="none" stroke="#cfdbe0" stroke-width="2.4" stroke-linecap="round" opacity="0.82" />
+
+                    <!-- Mỏ cú nhọn nhỏ -->
+                    <path d="M60,51 L55.5,58.5 Q60,63.5 64.5,58.5 Z" fill="#2c3940" />
+                    <path d="M60,51.5 L57.5,57.5 L60,60 Z" fill="#596c76" opacity="0.65" />
+
+                    <!-- Hai cánh khép gọn hai bên sườn -->
+                    <path class="owl-wing wing-left" d="M25,60 C16,72 18,96 31,105 C35,95 34,74 28,62 Z" fill="#465862" />
+                    <path class="owl-wing wing-right" d="M95,60 C104,72 102,96 89,105 C85,95 86,74 92,62 Z" fill="#465862" />
+
+                    <!-- Móng chân bám lên gờ ô Email -->
+                    <g class="owl-claws" fill="#495a63">
+                      <ellipse cx="44" cy="115" rx="2.8" ry="4.2" />
+                      <ellipse cx="49.5" cy="115" rx="2.8" ry="4.2" />
+                      <ellipse cx="70.5" cy="115" rx="2.8" ry="4.2" />
+                      <ellipse cx="76" cy="115" rx="2.8" ry="4.2" />
+                    </g>
+                  </svg>
+                </div>
               </div>
 
               <div class="input-group">
@@ -133,30 +268,46 @@
                   id="loginEmail"
                   name="email"
                   inputmode="email"
-                  placeholder="name@company.com"
+                  placeholder="info@drakele.com"
                   required
                   autocomplete="username"
                 />
               </div>
             </div>
 
-            <div class="input-group password-group">
+            <!-- Ô Mật khẩu kết hợp Lớp soi chữ theo góc chiếu Đèn Pin (Ban đêm) & Icon Con Mắt (Ban ngày) -->
+            <div id="passwordFieldGroup" class="input-group password-group">
               <input
                 type="password"
                 id="loginPassword"
                 name="password"
-                placeholder="••••••••••••••••"
+                placeholder="••••••••••••••"
                 required
                 autocomplete="current-password"
               />
-              <button type="button" id="togglePwdBtn" class="pwd-eye-btn" title="Hiện / Ẩn mật khẩu">
-                <svg id="eyeOpenIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg id="eyeClosedIcon" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
+              <!-- Lớp văn bản kép đồng bộ 1:1 với ô password để lộ chữ đúng tại vùng ánh đèn pin rọi qua -->
+              <div id="pwdSpotlightMirror" class="pwd-spotlight-mirror" aria-hidden="true">
+                <span id="pwdDotsLayer" class="pwd-mirror-layer pwd-dots-layer"></span>
+                <span id="pwdPlainLayer" class="pwd-mirror-layer pwd-plain-layer"></span>
+              </div>
+
+              <button type="button" id="togglePwdBtn" class="pwd-lamp-btn" title="Bật / Tắt đèn chuyển chế độ Ngày & Đêm">
+                <!-- Icon Đèn Pin Vàng xoay theo chuột ở chế độ Ban đêm -->
+                <span id="flashlightPivot" class="flashlight-icon-wrap">
+                  <svg viewBox="0 0 36 24" width="25" height="18" class="flashlight-svg" aria-hidden="true">
+                    <!-- Đầu phễu đèn phát sáng quay sang trái (180 độ mặc định) -->
+                    <ellipse cx="5.5" cy="12" rx="2.4" ry="6.8" fill="#fff8d6" />
+                    <path d="M5.5,5.2 L14,7.6 L14,16.4 L5.5,18.8 Z" fill="#ebd078" stroke="#9e8234" stroke-width="0.9" stroke-linejoin="round" />
+                    <rect x="14" y="8.3" width="14.5" height="7.4" rx="1.8" fill="#3a454d" stroke="#cbb265" stroke-width="1" />
+                    <rect x="18.5" y="10.4" width="4.2" height="3.2" rx="1" fill="#e7ca6d" />
+                    <path d="M28.5,9.1 L31.2,9.1 C32.2,9.1 33,9.9 33,10.9 L33,13.1 C33,14.1 32.2,14.9 31.2,14.9 L28.5,14.9 Z" fill="#596873" />
+                  </svg>
+                </span>
+
+                <!-- Icon Con Mắt gạch chéo ở chế độ Ban ngày (nhấn để tắt đèn về Ban đêm) -->
+                <svg id="dayEyeClosedIcon" class="day-eye-icon hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
+                  <line x1="2" y1="2" x2="22" y2="22"/>
                 </svg>
               </button>
             </div>
@@ -174,7 +325,7 @@
 
             <p class="auth-switch-line">
               Bạn chưa có tài khoản?
-              <button type="button" id="switchToRegisterBtn" class="link-accent">Đăng ký chờ duyệt</button>
+              <button type="button" id="switchToRegisterBtn" class="link-accent">Đăng ký</button>
             </p>
           </form>
 
@@ -209,13 +360,13 @@
             <div id="regFeedbackBox" class="auth-alert hidden"></div>
 
             <button type="submit" id="regSubmitBtn" class="btn-teal-primary">
-              <span>Gửi yêu cầu cấp quyền</span>
+              <span>Đăng ký tài khoản</span>
               <span class="arrow-icon">→</span>
             </button>
 
             <p class="auth-switch-line">
-              Đã được Admin duyệt tài khoản?
-              <button type="button" id="switchToLoginBtn" class="link-accent">Quay lại Đăng nhập</button>
+              Đã có tài khoản?
+              <button type="button" id="switchToLoginBtn" class="link-accent">Đăng nhập</button>
             </p>
           </form>
         </div>

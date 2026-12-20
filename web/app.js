@@ -50,7 +50,8 @@
 
     const updateInstallButtons = () => {
       const standalone = isRunningStandalone();
-      el('authInstallBtn')?.classList.toggle('hidden', standalone);
+      const canNativePrompt = !!state.deferredInstallPrompt && !standalone;
+      el('authInstallBtn')?.classList.toggle('hidden', !canNativePrompt);
       el('installPwaTopBtn')?.classList.toggle('hidden', standalone);
 
       const mobLbl = el('mobInstallLabel');
@@ -101,6 +102,8 @@
   // =========================================================================
   // THEME ENGINE (SYNCHRONIZED DAY/NIGHT + MOBILE STATUS BAR META COLOR)
   // =========================================================================
+  let syncAuthThemeHooks = null;
+
   function initTheme() {
     const saved = localStorage.getItem('vault_theme') || 'dark';
     applyTheme(saved);
@@ -119,7 +122,10 @@
     }
     const metaTheme = el('metaThemeColor');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0d0e10' : '#f4f1ea');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#091318' : '#b8dbe6');
+    }
+    if (typeof syncAuthThemeHooks === 'function') {
+      syncAuthThemeHooks(theme);
     }
   }
 
@@ -305,92 +311,332 @@
   }
 
   // =========================================================================
-  // 1. INTERACTIVE OWL MASCOT (EYE TRACKING + WING COVER + PEEK)
+  // 1. INTERACTIVE FLASHLIGHT BEAM + PASSWORD SPOTLIGHT + NIGHT OWL MASCOT
+  //    (Chuẩn theo video Man hinh dang nhap.mp4)
   // =========================================================================
   function initOwlMascot() {
+    const authView = el('authView');
+    const authCard = el('authCard');
     const owl = el('interactiveOwl');
     const pupilL = el('owlPupilLeft');
     const pupilR = el('owlPupilRight');
     const emailInput = el('loginEmail');
     const pwdInput = el('loginPassword');
+    const pwdGroup = el('passwordFieldGroup');
+    const pwdDotsLayer = el('pwdDotsLayer');
+    const pwdPlainLayer = el('pwdPlainLayer');
     const togglePwdBtn = el('togglePwdBtn');
-    const eyeOpenIcon = el('eyeOpenIcon');
-    const eyeClosedIcon = el('eyeClosedIcon');
+    const flashlightPivot = el('flashlightPivot');
+    const dayEyeClosedIcon = el('dayEyeClosedIcon');
+    const beamGroup = el('beamTransformGroup');
+    const beamOverlay = el('flashlightBeamOverlay');
 
-    let isPwdFocused = false;
-    let isPwdVisible = false;
+    if (!authCard || !owl || !emailInput || !pwdInput || !togglePwdBtn) return;
 
-    function updateOwlWings() {
-      owl.classList.remove('covering-eyes', 'peeking-eyes');
-      if (isPwdFocused) {
-        owl.classList.add(isPwdVisible ? 'peeking-eyes' : 'covering-eyes');
-      }
+    const CONE_HALF_RAD = (11.2 * Math.PI) / 180; // nửa góc mở chùm đèn pin (~11.2 độ)
+    let isEmailFocused = false;
+    let isBeamOnOwl = false;
+    let isRegisterTab = false;
+    let targetAngleDeg = 12; // góc xoay tính theo mốc đèn pin hướng sang trái (180 độ chuẩn)
+    let currentAngleDeg = 12;
+    let lastPointerClientX = null;
+    let lastPointerClientY = null;
+
+    function isNightMode() {
+      return (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
     }
 
-    function lookAtRatio(ratioX, lookDownY) {
-      const dx = Math.max(-4.8, Math.min(4.8, ratioX * 4.5));
-      const dy = Math.max(-2.5, Math.min(4.5, lookDownY));
+    function lookAtRatio(ratioX, ratioY) {
+      const dx = Math.max(-4.5, Math.min(4.5, ratioX * 4.2));
+      const dy = Math.max(-3.0, Math.min(4.2, ratioY));
       pupilL.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
       pupilR.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
     }
 
+    function updateOwlVisibility() {
+      if (!isNightMode() || isRegisterTab) {
+        owl.classList.remove('owl-visible', 'owl-lit');
+        return;
+      }
+      const shouldShow = isEmailFocused || isBeamOnOwl;
+      owl.classList.toggle('owl-visible', shouldShow);
+      owl.classList.toggle('owl-lit', isBeamOnOwl);
+    }
+
+    // Đồng bộ chuỗi dấu chấm ••• và chữ thật của ô mật khẩu + vị trí cuộn ngang
+    function syncPasswordMirrorText() {
+      const val = pwdInput.value || '';
+      const nightActive = isNightMode() && !isRegisterTab && val.length > 0;
+
+      if (!nightActive) {
+        pwdGroup.classList.remove('spotlight-ready');
+        pwdDotsLayer.textContent = '';
+        pwdPlainLayer.textContent = '';
+        return;
+      }
+
+      pwdDotsLayer.textContent = '•'.repeat(val.length);
+      pwdPlainLayer.textContent = val;
+      const scLeft = pwdInput.scrollLeft || 0;
+      pwdDotsLayer.style.transform = `translate(${-scLeft}px, -50%)`;
+      pwdPlainLayer.style.transform = `translate(${-scLeft}px, -50%)`;
+      pwdGroup.classList.add('spotlight-ready');
+    }
+
+    // Tính dải sáng cắt qua dòng mật khẩu và kiểm tra xem tia đèn có chiếu trúng Chú Cú không
+    function updateBeamGeometry() {
+      if (!isNightMode() || isRegisterTab) {
+        authCard.classList.add('beam-hidden');
+        pwdGroup.classList.remove('spotlight-ready');
+        updateOwlVisibility();
+        return;
+      }
+
+      authCard.classList.remove('beam-hidden');
+      const cardRect = authCard.getBoundingClientRect();
+      const btnRect = togglePwdBtn.getBoundingClientRect();
+      if (cardRect.width === 0 || btnRect.width === 0) return;
+
+      // Tâm phát sáng tại đầu đèn pin bên trong ô mật khẩu
+      const lampClientX = btnRect.left + btnRect.width * 0.42;
+      const lampClientY = btnRect.top + btnRect.height * 0.5;
+      const originX = lampClientX - cardRect.left;
+      const originY = lampClientY - cardRect.top;
+
+      // Xoay cả icon đèn pin và chùm sáng SVG quanh cùng một tâm (0 độ = hướng thẳng sang trái)
+      flashlightPivot.style.transform = `rotate(${currentAngleDeg.toFixed(2)}deg)`;
+      if (beamGroup) {
+        beamGroup.setAttribute(
+          'transform',
+          `translate(${originX.toFixed(1)}, ${originY.toFixed(1)}) rotate(${currentAngleDeg.toFixed(2)})`
+        );
+      }
+
+      // Vector trục tia sáng trong mặt phẳng màn hình (góc tuyệt đối = 180° + currentAngleDeg)
+      const worldRad = Math.PI + (currentAngleDeg * Math.PI) / 180;
+      const dirX = Math.cos(worldRad);
+      const dirY = Math.sin(worldRad);
+
+      // 1) Kiểm tra tia sáng có rọi trúng vị trí Chú Cú ở mép trên ô Email hay không
+      const emailRect = emailInput.getBoundingClientRect();
+      const owlTargetX = emailRect.left + 38;
+      const owlTargetY = emailRect.top - 26;
+      const vxOwl = owlTargetX - lampClientX;
+      const vyOwl = owlTargetY - lampClientY;
+      const distOwl = Math.hypot(vxOwl, vyOwl);
+      if (distOwl > 10) {
+        const dotOwl = (vxOwl * dirX + vyOwl * dirY) / distOwl;
+        const angleToOwl = Math.acos(Math.max(-1, Math.min(1, dotOwl)));
+        isBeamOnOwl = angleToOwl <= CONE_HALF_RAD * 1.18;
+      } else {
+        isBeamOnOwl = false;
+      }
+      updateOwlVisibility();
+
+      // 2) Tính đoạn [revealStart, revealEnd] nơi hình nón ánh sáng phủ lên dòng chữ mật khẩu
+      syncPasswordMirrorText();
+      const mirrorEl = el('pwdSpotlightMirror');
+      if (mirrorEl && pwdGroup.classList.contains('spotlight-ready')) {
+        const mRect = mirrorEl.getBoundingClientRect();
+        const textCenterY = mRect.top + mRect.height * 0.5;
+        const width = Math.max(1, mRect.width);
+
+        // Chấm mẫu dọc theo chiều ngang ô mật khẩu để tìm đoạn nằm trong nón ánh sáng (chính xác tuyệt đối cho mọi góc nghiêng)
+        const SAMPLES = 36;
+        let firstHit = -1;
+        let lastHit = -1;
+        for (let i = 0; i <= SAMPLES; i++) {
+          const ratio = i / SAMPLES;
+          const px = mRect.left + ratio * width;
+          const dx = px - lampClientX;
+          const dy = textCenterY - lampClientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) continue;
+          // Độ lệch vuông góc từ điểm chữ tới trục chính của tia đèn
+          const along = dx * dirX + dy * dirY;
+          if (along <= 0) continue;
+          const perp = Math.abs(dx * -dirY + dy * dirX);
+          const coneRadiusAtDist = along * Math.tan(CONE_HALF_RAD) + 7;
+          if (perp <= coneRadiusAtDist) {
+            if (firstHit < 0) firstHit = ratio;
+            lastHit = ratio;
+          }
+        }
+
+        if (firstHit >= 0 && lastHit >= firstHit) {
+          // Khi con trỏ chuột rọi trực tiếp lên ô mật khẩu, giới hạn độ sâu tia sáng đến quanh vị trí con trỏ
+          // để tạo hiệu ứng "quét đèn tới đâu chữ lộ ra tới đó" giống hệt giây 2.2s -> 2.8s trong video!
+          if (
+            lastPointerClientX !== null &&
+            lastPointerClientY !== null &&
+            lastPointerClientY >= mRect.top - 26 &&
+            lastPointerClientY <= mRect.bottom + 26
+          ) {
+            const cursorRatio = Math.max(0, Math.min(1, (lastPointerClientX - mRect.left - 22) / width));
+            firstHit = Math.max(firstHit, cursorRatio);
+          }
+          const startPct = Math.max(0, firstHit * 100);
+          const endPct = Math.min(100, Math.max(startPct, lastHit * 100 + 3));
+          pwdGroup.style.setProperty('--reveal-start', `${startPct.toFixed(1)}%`);
+          pwdGroup.style.setProperty('--reveal-end', `${endPct.toFixed(1)}%`);
+        } else {
+          pwdGroup.style.setProperty('--reveal-start', '105%');
+          pwdGroup.style.setProperty('--reveal-end', '105%');
+        }
+      }
+    }
+
+    // Vòng lặp nội suy mượt 60fps cho góc xoay đèn pin
+    function animateFlashlightLoop() {
+      const diff = targetAngleDeg - currentAngleDeg;
+      if (Math.abs(diff) > 0.04) {
+        currentAngleDeg += diff * 0.24;
+        updateBeamGeometry();
+      }
+      requestAnimationFrame(animateFlashlightLoop);
+    }
+
+    function updateAimFromPointer(clientX, clientY) {
+      lastPointerClientX = clientX;
+      lastPointerClientY = clientY;
+      if (!isNightMode() || isRegisterTab) return;
+
+      const btnRect = togglePwdBtn.getBoundingClientRect();
+      const lampX = btnRect.left + btnRect.width * 0.42;
+      const lampY = btnRect.top + btnRect.height * 0.5;
+      const dx = clientX - lampX;
+      const dy = clientY - lampY;
+
+      if (Math.hypot(dx, dy) > 8) {
+        // Quy đổi góc sang hệ quy chiếu mặc định 180° (chiếu sang trái): [-72°, +65°] để không bị quay ngược ra sau cán đèn
+        let deg = (Math.atan2(dy, dx) * 180) / Math.PI - 180;
+        while (deg <= -180) deg += 360;
+        while (deg > 180) deg -= 360;
+        targetAngleDeg = Math.max(-68, Math.min(62, deg));
+      }
+
+      updateBeamGeometry();
+
+      // Đồng tử cú mèo liếc theo con trỏ chuột khi cú đang xuất hiện
+      if (!isEmailFocused && (isBeamOnOwl || owl.classList.contains('owl-visible'))) {
+        const owlRect = owl.getBoundingClientRect();
+        const rx = (clientX - (owlRect.left + owlRect.width / 2)) / 240;
+        const ry = (clientY - (owlRect.top + owlRect.height / 2)) / 180;
+        lookAtRatio(rx, ry * 2.5);
+      }
+    }
+
     function trackEmailCaret() {
-      if (isPwdFocused) return;
+      if (!isEmailFocused) return;
       const len = (emailInput.value || '').length;
-      const ratio = Math.min(1, len / 28) * 1.8 - 0.85;
-      lookAtRatio(ratio, 3.6);
+      const ratio = Math.min(1, len / 26) * 1.7 - 0.8;
+      lookAtRatio(ratio, 3.4);
     }
 
     emailInput.addEventListener('focus', () => {
-      isPwdFocused = false;
-      updateOwlWings();
+      isEmailFocused = true;
+      updateOwlVisibility();
       trackEmailCaret();
     });
     emailInput.addEventListener('input', trackEmailCaret);
     emailInput.addEventListener('keyup', trackEmailCaret);
     emailInput.addEventListener('click', trackEmailCaret);
     emailInput.addEventListener('blur', () => {
-      if (!isPwdFocused) lookAtRatio(0, 0);
-    });
-
-    pwdInput.addEventListener('focus', () => {
-      isPwdFocused = true;
+      isEmailFocused = false;
       lookAtRatio(0, 0);
-      updateOwlWings();
+      updateOwlVisibility();
     });
 
-    pwdInput.addEventListener('blur', () => {
-      setTimeout(() => {
-        if (document.activeElement !== pwdInput && document.activeElement !== togglePwdBtn) {
-          isPwdFocused = false;
-          updateOwlWings();
-        }
-      }, 120);
+    pwdInput.addEventListener('input', () => {
+      syncPasswordMirrorText();
+      updateBeamGeometry();
+    });
+    pwdInput.addEventListener('scroll', syncPasswordMirrorText);
+    pwdInput.addEventListener('keyup', syncPasswordMirrorText);
+    pwdInput.addEventListener('focus', () => {
+      // Khi chạm/click vào ô mật khẩu (đặc biệt trên điện thoại), hạ đèn pin soi ngang qua ô mật khẩu
+      if (lastPointerClientX === null) {
+        targetAngleDeg = 0;
+      }
+      syncPasswordMirrorText();
+      updateBeamGeometry();
     });
 
+    // Nhấn vào icon Đèn Pin (Ban đêm) -> Bật sáng cả khung cảnh lên Ban ngày (Mặt trăng lặn, Mặt trời mọc, icon chuyển thành Con mắt gạch chéo)
+    // Nhấn vào icon Con mắt gạch chéo (Ban ngày) -> Tắt đèn trở về Ban đêm và bật lại chùm đèn pin!
     togglePwdBtn.addEventListener('click', () => {
-      isPwdVisible = !isPwdVisible;
-      pwdInput.type = isPwdVisible ? 'text' : 'password';
-      eyeOpenIcon.classList.toggle('hidden', isPwdVisible);
-      eyeClosedIcon.classList.toggle('hidden', !isPwdVisible);
-      isPwdFocused = true;
-      pwdInput.focus();
-      updateOwlWings();
+      pwdInput.type = 'password';
+      toggleTheme();
     });
 
-    el('authView').addEventListener('pointermove', (e) => {
-      if (isPwdFocused || document.activeElement === emailInput) return;
-      const rect = owl.getBoundingClientRect();
-      const rx = (e.clientX - (rect.left + rect.width / 2)) / 280;
-      const ry = (e.clientY - (rect.top + rect.height / 2)) / 220;
-      lookAtRatio(rx, ry * 2.4);
+    syncAuthThemeHooks = (theme) => {
+      const night = theme === 'dark';
+      flashlightPivot.classList.toggle('hidden', !night);
+      dayEyeClosedIcon.classList.toggle('hidden', night);
+      if (beamOverlay) {
+        beamOverlay.classList.toggle('hidden', !night || isRegisterTab);
+      }
+      pwdInput.type = 'password';
+      syncPasswordMirrorText();
+      updateBeamGeometry();
+      updateOwlVisibility();
+    };
+
+    // Cho phép form Đăng ký ẩn đèn pin để gọn gàng, quay lại Đăng nhập thì bật lại
+    window.__setAuthRegisterTab = (inRegister) => {
+      isRegisterTab = !!inRegister;
+      if (beamOverlay) {
+        beamOverlay.classList.toggle('hidden', !isNightMode() || isRegisterTab);
+      }
+      syncPasswordMirrorText();
+      updateBeamGeometry();
+      updateOwlVisibility();
+    };
+
+    authView.addEventListener('pointermove', (e) => {
+      updateAimFromPointer(e.clientX, e.clientY);
     });
 
+    authView.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches[0]) {
+          updateAimFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', () => {
+      updateBeamGeometry();
+    });
+
+    // Nút đóng X góc trên phải thẻ đăng nhập: xóa nhanh dữ liệu đang nhập & đưa về mặc định
+    el('authCardCloseBtn')?.addEventListener('click', () => {
+      if (!el('registerForm')?.classList.contains('hidden')) {
+        el('switchToLoginBtn')?.click();
+        return;
+      }
+      el('loginForm')?.reset();
+      el('authErrorBox')?.classList.add('hidden');
+      syncPasswordMirrorText();
+      targetAngleDeg = 12;
+      updateBeamGeometry();
+    });
+
+    // Chớp mắt tự nhiên cho chú cú đêm
     setInterval(() => {
-      if (isPwdFocused) return;
+      if (!owl.classList.contains('owl-visible')) return;
       owl.classList.add('blinking');
-      setTimeout(() => owl.classList.remove('blinking'), 170);
-    }, 4600);
+      setTimeout(() => owl.classList.remove('blinking'), 160);
+    }, 4200);
+
+    // Khởi tạo trạng thái ban đầu đồng bộ với theme hiện hành
+    syncAuthThemeHooks(document.documentElement.getAttribute('data-theme') || 'dark');
+    requestAnimationFrame(() => {
+      updateBeamGeometry();
+      animateFlashlightLoop();
+    });
   }
 
   // =========================================================================
@@ -408,6 +654,9 @@
       registerForm.classList.remove('hidden');
       authHeading.textContent = 'Đăng ký thành viên';
       authErrorBox.classList.add('hidden');
+      if (typeof window.__setAuthRegisterTab === 'function') {
+        window.__setAuthRegisterTab(true);
+      }
     });
 
     el('switchToLoginBtn').addEventListener('click', () => {
@@ -415,6 +664,9 @@
       loginForm.classList.remove('hidden');
       authHeading.textContent = 'Đăng nhập';
       regFeedbackBox.classList.add('hidden');
+      if (typeof window.__setAuthRegisterTab === 'function') {
+        window.__setAuthRegisterTab(false);
+      }
     });
 
     el('forgotHintBtn').addEventListener('click', () => {
