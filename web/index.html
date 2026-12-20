@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kho Ảnh Nội Bộ · Triển Lãm & Lưu Trữ Đám Mây</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       1. MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (CHÚ CÚ TƯƠNG TÁC + NÚI RỪNG NGÀY/ĐÊM)
+       ===================================================================== -->
+  <section id="authView" class="auth-view">
+    <!-- Nút đổi Ngày/Đêm trên trang đăng nhập -->
+    <button id="authThemeToggle" class="floating-theme-btn" type="button" title="Chuyển chế độ Ngày / Đêm">
+      <span class="icon-sun">☀️</span>
+      <span class="icon-moon">🌙</span>
+      <span class="theme-label" id="authThemeLabel">Ban đêm</span>
+    </button>
+
+    <div class="auth-card">
+      <!-- Khung cảnh Núi rừng Ngày / Đêm bên trái (giống video 1) -->
+      <div class="auth-scenery">
+        <div class="sky-gradient"></div>
+
+        <!-- Các vì sao lấp lánh ban đêm -->
+        <div class="stars-layer">
+          <span class="star s1">✦</span>
+          <span class="star s2">•</span>
+          <span class="star s3">✦</span>
+          <span class="star s4">•</span>
+          <span class="star s5">✦</span>
+          <span class="star s6">•</span>
+        </div>
+
+        <!-- Mặt trời / Mặt trăng chuyển động mượt -->
+        <div class="celestial-orb">
+          <div class="moon-craters"></div>
+        </div>
+
+        <!-- Các dãy núi sương mù & rừng thông SVG đa lớp -->
+        <svg class="landscape-svg" viewBox="0 0 420 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+              <stop offset="100%" stop-color="var(--scenery-mist)" />
+            </linearGradient>
+          </defs>
+          <!-- Núi xa -->
+          <polygon class="mtn-far" points="-40,420 95,215 225,380" />
+          <polygon class="mtn-far-2" points="145,420 295,195 450,410" />
+          <!-- Sương mù giữa núi -->
+          <rect x="0" y="270" width="420" height="120" fill="url(#mistGrad)" />
+          <!-- Núi gần -->
+          <polygon class="mtn-mid" points="-30,460 140,265 310,460" />
+          <polygon class="mtn-near" points="160,470 345,275 470,470" />
+          <!-- Đồi tiền cảnh -->
+          <path class="hill-front" d="M0,415 Q130,385 260,420 T420,410 L420,520 L0,520 Z" />
+          <!-- Rừng thông tiền cảnh -->
+          <g class="pine-trees">
+            <polygon points="38,370 22,420 54,420" />
+            <polygon points="38,350 26,390 50,390" />
+            <polygon points="68,382 55,428 81,428" />
+            <polygon points="338,365 320,420 356,420" />
+            <polygon points="338,342 325,385 351,385" />
+            <polygon points="374,378 358,430 390,430" />
+            <polygon points="374,358 362,396 386,396" />
+          </g>
+        </svg>
+
+        <div class="scenery-caption">
+          <h2>Không gian ảnh nội bộ</h2>
+          <p>Lưu giữ kỷ niệm chung sắc nét, đồng bộ trực tiếp lên Google Drive và chia sẻ an toàn cùng đội ngũ.</p>
+        </div>
+      </div>
+
+      <!-- Khung Form Đăng nhập / Đăng ký bên phải + Chú Cú Tương Tác -->
+      <div class="auth-form-panel">
+        <div class="auth-form-inner">
+          <h1 id="authHeading" class="auth-title">Đăng nhập</h1>
+
+          <!-- Hình thức Đăng nhập -->
+          <form id="loginForm" class="auth-form" autocomplete="on">
+            <div class="owl-input-stage">
+              <!-- Chú cú dễ thương đậu trên mép ô Email đúng chuẩn Video 1 -->
+              <div id="interactiveOwl" class="owl-mascot" aria-hidden="true">
+                <svg viewBox="0 0 120 115" class="owl-svg">
+                  <!-- Đôi tai cú -->
+                  <path class="owl-ear" d="M28,28 L19,10 L42,20 Z" />
+                  <path class="owl-ear" d="M92,28 L101,10 L78,20 Z" />
+                  <!-- Thân & đầu cú lông xám xanh mềm mại -->
+                  <ellipse class="owl-body" cx="60" cy="64" rx="38" ry="42" />
+                  <ellipse class="owl-belly" cx="60" cy="76" rx="25" ry="25" />
+                  <!-- Vòng mắt trắng lớn -->
+                  <circle class="owl-eye-ring" cx="44" cy="48" r="14" />
+                  <circle class="owl-eye-ring" cx="76" cy="48" r="14" />
+                  <circle class="owl-eye-white" cx="44" cy="48" r="11.5" />
+                  <circle class="owl-eye-white" cx="76" cy="48" r="11.5" />
+                  <!-- Đồng tử di chuyển theo con trỏ gõ Email -->
+                  <g id="owlPupilLeft" class="owl-pupil">
+                    <circle cx="44" cy="48" r="6.2" fill="#131c21" />
+                    <circle cx="41.8" cy="45.5" r="2.1" fill="#ffffff" />
+                  </g>
+                  <g id="owlPupilRight" class="owl-pupil">
+                    <circle cx="76" cy="48" r="6.2" fill="#131c21" />
+                    <circle cx="73.8" cy="45.5" r="2.1" fill="#ffffff" />
+                  </g>
+                  <!-- Mí mắt nhắm nhẹ / nheo mắt -->
+                  <path class="owl-eyelid lid-left" d="M32,48 Q44,36 56,48" />
+                  <path class="owl-eyelid lid-right" d="M64,48 Q76,36 88,48" />
+                  <!-- Chiếc mỏ nhỏ màu vàng cam -->
+                  <polygon class="owl-beak" points="60,53 55,61 65,61" />
+                  <!-- Đôi cánh bên hông (sẽ đưa lên che mắt khi gõ mật khẩu!) -->
+                  <path class="owl-wing wing-left" d="M22,60 C12,72 16,94 31,96 C38,90 36,72 28,62 Z" />
+                  <path class="owl-wing wing-right" d="M98,60 C108,72 104,94 89,96 C82,90 84,72 92,62 Z" />
+                  <!-- Chân cú bám lên viền ô input -->
+                  <g class="owl-claws">
+                    <ellipse cx="43" cy="105" rx="3.2" ry="4.5" />
+                    <ellipse cx="49" cy="105" rx="3.2" ry="4.5" />
+                    <ellipse cx="71" cy="105" rx="3.2" ry="4.5" />
+                    <ellipse cx="77" cy="105" rx="3.2" ry="4.5" />
+                  </g>
+                </svg>
+              </div>
+
+              <div class="input-group">
+                <input
+                  type="email"
+                  id="loginEmail"
+                  name="email"
+                  placeholder="name@company.com"
+                  required
+                  autocomplete="username"
+                />
+              </div>
+            </div>
+
+            <div class="input-group password-group">
+              <input
+                type="password"
+                id="loginPassword"
+                name="password"
+                placeholder="••••••••••••••••"
+                required
+                autocomplete="current-password"
+              />
+              <button type="button" id="togglePwdBtn" class="pwd-eye-btn" title="Hiện / Ẩn mật khẩu">
+                <svg id="eyeOpenIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="eyeClosedIcon" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="auth-aux-row">
+              <button type="button" id="forgotHintBtn" class="link-subtle">Quên mật khẩu?</button>
+            </div>
+
+            <div id="authErrorBox" class="auth-alert hidden"></div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn-teal-primary">
+              <span>Đăng nhập</span>
+              <span class="arrow-icon">→</span>
+            </button>
+
+            <p class="auth-switch-line">
+              Bạn chưa có tài khoản?
+              <button type="button" id="switchToRegisterBtn" class="link-accent">Đăng ký chờ duyệt</button>
+            </p>
+          </form>
+
+          <!-- Hình thức Gửi yêu cầu Đăng ký (Chờ Admin duyệt) -->
+          <form id="registerForm" class="auth-form hidden" autocomplete="off">
+            <div class="input-group">
+              <input
+                type="text"
+                id="regName"
+                placeholder="Họ và tên hiển thị của bạn"
+                required
+              />
+            </div>
+            <div class="input-group">
+              <input
+                type="email"
+                id="regEmail"
+                placeholder="Email đăng nhập nội bộ"
+                required
+              />
+            </div>
+            <div class="input-group password-group">
+              <input
+                type="password"
+                id="regPassword"
+                placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+                minlength="6"
+                required
+              />
+            </div>
+
+            <div id="regFeedbackBox" class="auth-alert hidden"></div>
+
+            <button type="submit" id="regSubmitBtn" class="btn-teal-primary">
+              <span>Gửi yêu cầu cấp quyền</span>
+              <span class="arrow-icon">→</span>
+            </button>
+
+            <p class="auth-switch-line">
+              Đã được Admin duyệt tài khoản?
+              <button type="button" id="switchToLoginBtn" class="link-accent">Quay lại Đăng nhập</button>
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. KHÔNG GIAN TRIỂN LÃM 3D CURVED CAROUSEL (CHUẨN VIDEO 2 + MOBILE)
+       ===================================================================== -->
+  <main id="galleryView" class="gallery-view hidden">
+    <!-- Thanh điều hướng tối giản tinh tế phía trên -->
+    <header class="gallery-topbar">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span class="brand-text">INTERNAL VAULT</span>
+        <span id="driveSyncBadge" class="sync-badge" title="Trạng thái lưu trữ">Local Cache</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="openUploadBtn" class="pill-btn primary-pill">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Tải ảnh lên</span>
+        </button>
+
+        <button type="button" id="openGridDrawerBtn" class="pill-btn" title="Xem lưới toàn bộ ảnh">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span class="hide-xs">Album</span>
+        </button>
+
+        <button type="button" id="openAdminBtn" class="pill-btn admin-pill hidden">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Quản trị</span>
+          <span id="pendingUsersBadge" class="badge-count hidden">0</span>
+        </button>
+
+        <div class="user-chip">
+          <span id="currentUserAvatar" class="user-avatar">A</span>
+          <span id="currentUserName" class="user-name hide-sm">Thành viên</span>
+          <button type="button" id="logoutBtn" class="icon-only-btn" title="Đăng xuất">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Phần Tiêu đề Editorial tự động biến đổi theo bức ảnh ở tâm vòng cung (chuẩn Video 2) -->
+    <div class="editorial-header">
+      <div id="activeCategory" class="editorial-kicker">• KHO ẢNH CHUNG · NỘI BỘ</div>
+      <h1 class="editorial-headline">
+        <strong id="activeTitle">Summer Gaze.</strong>
+        <span id="activeSubtitle">Bright, without trying.</span>
+      </h1>
+      <p id="activeDescription" class="editorial-desc">
+        Kéo nhẹ sang hai bên hoặc chạm vào từng khung hình để khám phá khoảnh khắc đáng nhớ của cả nhóm.
+      </p>
+    </div>
+
+    <!-- Sân khấu 3D Curved Carousel / Coverflow -->
+    <div id="carouselStage" class="carousel-stage" tabindex="0" aria-label="Vòng cung triển lãm ảnh 3D">
+      <div id="carouselViewport" class="carousel-viewport">
+        <!-- Các thẻ ảnh 3D sẽ được render động bằng JS 60fps -->
+      </div>
+
+      <!-- Khung viền nổi bật ở trung tâm (Center Focus Frame giống video 2) -->
+      <div id="centerFocusFrame" class="center-focus-frame" aria-hidden="true"></div>
+
+      <!-- Trạng thái trống nếu xóa hết toàn bộ ảnh -->
+      <div id="emptyGalleryState" class="empty-gallery hidden">
+        <p>Kho ảnh hiện đang trống. Hãy tải lên những bức ảnh đầu tiên của nhóm nhé!</p>
+        <button type="button" id="emptyUploadCta" class="btn-teal-primary">Tải ảnh lên ngay</button>
+      </div>
+    </div>
+
+    <!-- Chỉ dẫn kéo & thanh tiến độ (chuẩn Video 2) -->
+    <footer class="gallery-footer">
+      <div class="footer-meta-left">
+        <span id="footerTitleMini" class="footer-mini-title">Summer Gaze</span>
+        <span id="footerUploaderMini" class="footer-mini-sub">Bộ sưu tập chung</span>
+      </div>
+
+      <div class="footer-explore-center">
+        <div class="explore-hint">← DRAG TO EXPLORE · CLICK TO VIEW →</div>
+        <div class="progress-rail-wrap">
+          <div class="progress-rail">
+            <div id="carouselProgressBar" class="progress-thumb"></div>
+          </div>
+          <span id="carouselCounter" class="progress-counter">01 / 09</span>
+        </div>
+      </div>
+
+      <div class="footer-controls-right">
+        <button type="button" id="prevPhotoBtn" class="circle-ctrl-btn" title="Ảnh trước">‹</button>
+        <button type="button" id="nextPhotoBtn" class="circle-ctrl-btn" title="Ảnh tiếp theo">›</button>
+        <button type="button" id="galleryThemeToggle" class="circle-ctrl-btn theme-circle" title="Đổi nền Sáng / Tối">
+          <span class="g-sun">☀</span>
+          <span class="g-moon">☾</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       3. CHẾ ĐỘ XEM PHÓNG TO LIGHTBOX + FILMSTRIP THUMBNAIL (CHUẨN VIDEO 2)
+       ===================================================================== -->
+  <div id="lightboxModal" class="lightbox-modal hidden" role="dialog" aria-modal="true">
+    <div id="lightboxBackdrop" class="lightbox-backdrop"></div>
+
+    <div class="lightbox-topbar">
+      <div class="lb-meta-badge">
+        <span id="lbUploaderText">Đăng bởi Thành viên</span>
+      </div>
+      <div class="lb-top-actions">
+        <a id="lbDownloadBtn" href="#" download class="lb-action-btn" title="Tải ảnh gốc về máy">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Tải về</span>
+        </a>
+        <button type="button" id="lbEditBtn" class="lb-action-btn hidden" title="Sửa tiêu đề / ghi chú">
+          <span>Sửa</span>
+        </button>
+        <button type="button" id="lbDeleteBtn" class="lb-action-btn danger-btn hidden" title="Xóa ảnh khỏi kho">
+          <span>Xóa</span>
+        </button>
+        <button type="button" id="lbCloseBtn" class="lb-close-btn" title="Đóng (ESC)">✕</button>
+      </div>
+    </div>
+
+    <div class="lightbox-center-wrap">
+      <button type="button" id="lbPrevBtn" class="lb-nav-arrow left" aria-label="Ảnh trước">‹</button>
+      <figure class="lightbox-frame">
+        <img id="lightboxImage" src="" alt="" />
+      </figure>
+      <button type="button" id="lbNextBtn" class="lb-nav-arrow right" aria-label="Ảnh tiếp theo">›</button>
+    </div>
+
+    <div class="lightbox-caption-bar">
+      <span id="lbCaptionText">[Summer Gaze / KHO ẢNH CHUNG]</span>
+    </div>
+
+    <!-- Dải Filmstrip Thumbnail chạy ngang bên dưới đúng y hệt giây 0:09 - 0:17 trong Video 2 -->
+    <div id="lightboxFilmstrip" class="lightbox-filmstrip"></div>
+  </div>
+
+  <!-- =====================================================================
+       4. MODAL TẢI ẢNH LÊN TRỰC TIẾP TỪ WEB & CAMERA ĐIỆN THOẠI
+       ===================================================================== -->
+  <div id="uploadModal" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <div>
+          <h3>Tải ảnh lên kho nội bộ</h3>
+          <p class="dialog-sub">Hỗ trợ chọn nhiều ảnh cùng lúc từ máy tính hoặc thư viện điện thoại</p>
+        </div>
+        <button type="button" class="dialog-close" data-close="uploadModal">✕</button>
+      </div>
+
+      <form id="uploadForm" class="dialog-body">
+        <label for="photoFileInput" id="dropZone" class="upload-dropzone">
+          <input
+            type="file"
+            id="photoFileInput"
+            name="photos"
+            accept="image/*,.heic,.heif"
+            multiple
+            hidden
+          />
+          <div class="dropzone-icon">📸</div>
+          <div class="dropzone-title">Chạm để chọn ảnh hoặc kéo thả ảnh vào đây</div>
+          <div class="dropzone-hint">JPG, PNG, WebP, HEIC · Tự động đồng bộ vào Google Drive kho chung</div>
+          <div id="uploadPreviewStrip" class="upload-preview-strip hidden"></div>
+        </label>
+
+        <div class="form-grid-2">
+          <div class="field-block">
+            <label for="upTitle">Tiêu đề nổi bật</label>
+            <input type="text" id="upTitle" placeholder="VD: Tiệc Tất Niên 2026." />
+          </div>
+          <div class="field-block">
+            <label for="upSubtitle">Dòng cảm xúc ngắn</label>
+            <input type="text" id="upSubtitle" placeholder="VD: Rạng rỡ bên nhau." />
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label for="upCategory">Album / Chủ đề</label>
+          <input type="text" id="upCategory" placeholder="VD: SỰ KIỆN · DU LỊCH · GIA ĐÌNH" value="KHO ẢNH CHUNG · NỘI BỘ" />
+        </div>
+
+        <div class="field-block">
+          <label for="upDescription">Mô tả chi tiết (hiển thị phía trên vòng cung 3D)</label>
+          <textarea id="upDescription" rows="2" placeholder="Ghi chú ngắn về kỷ niệm hoặc bối cảnh bức ảnh..."></textarea>
+        </div>
+
+        <div id="uploadProgressWrap" class="upload-progress-wrap hidden">
+          <div class="upload-progress-track">
+            <div id="uploadProgressFill" class="upload-progress-fill"></div>
+          </div>
+          <span id="uploadProgressText">Đang tải lên & đồng bộ Google Drive...</span>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-ghost" data-close="uploadModal">Hủy</button>
+          <button type="submit" id="uploadSubmitBtn" class="btn-teal-solid">Tải lên kho chung</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       5. MODAL CHỈNH SỬA THÔNG TIN ẢNH
+       ===================================================================== -->
+  <div id="editPhotoModal" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card compact-card">
+      <div class="dialog-header">
+        <h3>Chỉnh sửa thông tin ảnh</h3>
+        <button type="button" class="dialog-close" data-close="editPhotoModal">✕</button>
+      </div>
+      <form id="editPhotoForm" class="dialog-body">
+        <input type="hidden" id="editPhotoId" />
+        <div class="field-block">
+          <label for="editTitle">Tiêu đề</label>
+          <input type="text" id="editTitle" required />
+        </div>
+        <div class="field-block">
+          <label for="editSubtitle">Phụ đề ngắn</label>
+          <input type="text" id="editSubtitle" />
+        </div>
+        <div class="field-block">
+          <label for="editCategory">Album / Chủ đề</label>
+          <input type="text" id="editCategory" />
+        </div>
+        <div class="field-block">
+          <label for="editDescription">Mô tả</label>
+          <textarea id="editDescription" rows="3"></textarea>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn-ghost" data-close="editPhotoModal">Đóng</button>
+          <button type="submit" class="btn-teal-solid">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       6. BẢNG LƯỚI ALBUM NHANH (CHO ĐIỆN THOẠI & TÌM KIẾM NHANH)
+       ===================================================================== -->
+  <div id="gridModal" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card wide-card">
+      <div class="dialog-header">
+        <div>
+          <h3>Toàn bộ kho ảnh chung</h3>
+          <p class="dialog-sub">Lọc nhanh theo Album hoặc chạm vào ảnh để nhảy tới vị trí trên vòng cung 3D</p>
+        </div>
+        <button type="button" class="dialog-close" data-close="gridModal">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div class="grid-filter-bar">
+          <input type="search" id="gridSearchInput" placeholder="Tìm theo tiêu đề, album hoặc người đăng..." />
+          <div id="categoryChips" class="category-chips"></div>
+        </div>
+        <div id="photoGridContainer" class="photo-grid-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       7. TRANG QUẢN TRỊ ADMIN (DUYỆT THÀNH VIÊN & KẾT NỐI GOOGLE DRIVE)
+       ===================================================================== -->
+  <div id="adminModal" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card wide-card">
+      <div class="dialog-header">
+        <div>
+          <h3>Bảng Quản Trị Nội Bộ (Admin)</h3>
+          <p class="dialog-sub">Cấp & xét duyệt tài khoản thành viên · Kết nối kho lưu trữ Google Drive</p>
+        </div>
+        <button type="button" class="dialog-close" data-close="adminModal">✕</button>
+      </div>
+
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="tabUsers">
+          Thành viên & Xét duyệt
+          <span id="tabPendingCount" class="badge-count hidden">0</span>
+        </button>
+        <button type="button" class="admin-tab" data-tab="tabDrive">
+          Kết nối Google Drive
+        </button>
+      </div>
+
+      <!-- Tab 1: Quản lý & Duyệt tài khoản thành viên -->
+      <div id="tabUsers" class="dialog-body admin-tab-pane">
+        <form id="adminCreateUserForm" class="admin-create-bar">
+          <input type="text" id="newMemName" placeholder="Tên thành viên" required />
+          <input type="email" id="newMemEmail" placeholder="Email đăng nhập" required />
+          <input type="text" id="newMemPass" placeholder="Mật khẩu cấp" minlength="6" required />
+          <select id="newMemRole">
+            <option value="member">Thành viên</option>
+            <option value="admin">Quản trị (Admin)</option>
+          </select>
+          <button type="submit" class="btn-teal-solid">+ Cấp tài khoản ngay</button>
+        </form>
+
+        <div id="usersTableWrap" class="users-list"></div>
+      </div>
+
+      <!-- Tab 2: Kết nối Google Drive OAuth2 (Lưu trữ 100% trên Google Drive của Admin) -->
+      <div id="tabDrive" class="dialog-body admin-tab-pane hidden">
+        <div id="driveStatusBanner" class="drive-status-card">
+          <div class="drive-status-title" id="driveStatusTitle">Đang kiểm tra kết nối Google Drive...</div>
+          <p class="drive-status-desc" id="driveStatusDesc"></p>
+          <div class="drive-links-row">
+            <a id="driveFolderLink" href="#" target="_blank" rel="noopener" class="link-accent hidden">📂 Mở thư mục kho ảnh trên Google Drive ↗</a>
+            <button type="button" id="forceSyncDriveBtn" class="btn-ghost-sm hidden">🔄 Đồng bộ ngay</button>
+          </div>
+        </div>
+
+        <div class="drive-setup-box">
+          <h4>Thiết lập OAuth2 kết nối Google Drive cá nhân (1 lần duy nhất)</h4>
+          <ol class="setup-steps">
+            <li>Trong <strong>Google Cloud Console</strong> → Bật <em>Google Drive API</em> → Tạo <em>OAuth 2.0 Client ID (Web application)</em>.</li>
+            <li>Thêm đường dẫn <strong>Authorized redirect URI</strong> sau vào OAuth Client:
+              <div class="copy-uri-box">
+                <code id="oauthRedirectUriText">http://localhost:8080/api/admin/drive/callback</code>
+                <button type="button" id="copyRedirectUriBtn" class="btn-ghost-sm">Sao chép</button>
+              </div>
+            </li>
+            <li>Dán <strong>Client ID</strong> và <strong>Client Secret</strong> vào bên dưới rồi bấm <strong>Kết nối với Google Drive</strong>:</li>
+          </ol>
+
+          <div class="form-grid-2">
+            <div class="field-block">
+              <label for="gdClientId">Google OAuth Client ID</label>
+              <input type="text" id="gdClientId" placeholder="xxxx.apps.googleusercontent.com" />
+            </div>
+            <div class="field-block">
+              <label for="gdClientSecret">Google OAuth Client Secret</label>
+              <input type="password" id="gdClientSecret" placeholder="GOCSPX-..." />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-block">
+              <label for="gdFolderName">Tên thư mục kho chung trên Drive</label>
+              <input type="text" id="gdFolderName" placeholder="Kho_Anh_Noi_Bo_Vault" value="Kho_Anh_Noi_Bo_Vault" />
+            </div>
+            <div class="field-block">
+              <label for="gdFolderId">Hoặc ID thư mục có sẵn (tùy chọn)</label>
+              <input type="text" id="gdFolderId" placeholder="Để trống hệ thống sẽ tự tạo" />
+            </div>
+          </div>
+
+          <div class="dialog-actions" style="justify-content: flex-start; gap: 12px;">
+            <button type="button" id="connectGoogleOAuthBtn" class="btn-teal-solid">
+              🔗 Đăng nhập & Cấp quyền Google Drive
+            </button>
+            <button type="button" id="saveDriveManualBtn" class="btn-ghost">
+              Lưu thông số cấu hình
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

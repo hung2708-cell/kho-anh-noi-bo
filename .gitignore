@@ -1,0 +1,6 @@
+# Binaries & Local Runtime Data
+*.exe
+*.mp4
+data/
+.env
+.DS_Store
