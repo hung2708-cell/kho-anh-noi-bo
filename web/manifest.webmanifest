@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "Kho Ảnh Nội Bộ 3D",
+  "short_name": "Kho Ảnh",
+  "description": "Không gian lưu trữ và triển lãm ảnh 3D nội bộ đồng bộ Google Drive.",
+  "lang": "vi",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#081216",
+  "theme_color": "#0d0e10",
+  "categories": ["photo", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tải ảnh lên ngay",
+      "short_name": "Tải ảnh",
+      "description": "Chụp hoặc chọn ảnh tải lên kho chung",
+      "url": "/?action=upload",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Xem lưới Album",
+      "short_name": "Album",
+      "description": "Duyệt toàn bộ kho ảnh dạng lưới",
+      "url": "/?action=album",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

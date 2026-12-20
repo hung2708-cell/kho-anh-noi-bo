@@ -89,6 +89,13 @@ func (s *AppServer) Routes() http.Handler {
 		if path == "" {
 			path = "index.html"
 		}
+		if path == "manifest.webmanifest" {
+			w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
+		} else if path == "sw.js" {
+			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Service-Worker-Allowed", "/")
+		}
 		if _, err := fs.Stat(s.webFS, path); err != nil {
 			// Fallback to SPA root index.html
 			r.URL.Path = "/"

@@ -1,5 +1,5 @@
 /* =========================================================================
-   KHO ẢNH NỘI BỘ — INTERACTIVE OWL + 60FPS 3D CURVED CAROUSEL + ADMIN DRIVE
+   KHO ẢNH NỘI BỘ — MOBILE-FIRST PWA + OWL LOGIN + 60FPS 3D ARC + GDRIVE
    ========================================================================= */
 
 (function () {
@@ -8,15 +8,16 @@
   const state = {
     user: null,
     driveReady: false,
+    latestRefreshToken: '',
     photos: [],
     activeIndex: 0,
-    // Continuous floating scroll offset for smooth 60fps inertia
     scrollPos: 0,
     targetPos: 0,
     velocity: 0,
     isDragging: false,
     dragMoved: false,
     dragStartX: 0,
+    dragStartY: 0,
     dragStartPos: 0,
     lastPointerX: 0,
     lastPointerTime: 0,
@@ -24,20 +25,89 @@
     lightboxIndex: 0,
     gridFilterCat: 'ALL',
     cardEls: [],
+    selectedFiles: [],
+    deferredInstallPrompt: null,
   };
 
-  // --- DOM Elements ---
   const el = (id) => document.getElementById(id);
 
   // =========================================================================
-  // THEME ENGINE (SYNCHRONIZED DAY/NIGHT ACROSS LOGIN & 3D GALLERY)
+  // PWA REGISTRATION & INSTALL FLOW (ANDROID ONE-TAP + IPHONE SAFARI GUIDE)
+  // =========================================================================
+  function isRunningStandalone() {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function initPWA() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    const updateInstallButtons = () => {
+      const standalone = isRunningStandalone();
+      el('authInstallBtn')?.classList.toggle('hidden', standalone);
+      el('installPwaTopBtn')?.classList.toggle('hidden', standalone);
+
+      const mobLbl = el('mobInstallLabel');
+      if (mobLbl) {
+        mobLbl.textContent = standalone ? 'Đã cài' : 'Cài App';
+      }
+    };
+
+    updateInstallButtons();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      state.deferredInstallPrompt = null;
+      el('pwaInstallModal')?.classList.add('hidden');
+      updateInstallButtons();
+      showToast('🎉 Đã cài ứng dụng Kho Ảnh ra màn hình chính!');
+    });
+
+    const openInstallFlow = async () => {
+      if (state.deferredInstallPrompt) {
+        state.deferredInstallPrompt.prompt();
+        const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === 'accepted') {
+          state.deferredInstallPrompt = null;
+        }
+        return;
+      }
+
+      // Show friendly modal guide (especially for iOS Safari / already installed)
+      const standalone = isRunningStandalone();
+      el('pwaAlreadyInstalledBox')?.classList.toggle('hidden', !standalone);
+      el('pwaIosGuideBox')?.classList.toggle('hidden', standalone);
+      el('pwaNativePromptBox')?.classList.toggle('hidden', !state.deferredInstallPrompt || standalone);
+      el('pwaInstallModal')?.classList.remove('hidden');
+    };
+
+    el('authInstallBtn')?.addEventListener('click', openInstallFlow);
+    el('installPwaTopBtn')?.addEventListener('click', openInstallFlow);
+    el('mobNavInstallBtn')?.addEventListener('click', openInstallFlow);
+    el('triggerNativeInstallBtn')?.addEventListener('click', openInstallFlow);
+  }
+
+  // =========================================================================
+  // THEME ENGINE (SYNCHRONIZED DAY/NIGHT + MOBILE STATUS BAR META COLOR)
   // =========================================================================
   function initTheme() {
     const saved = localStorage.getItem('vault_theme') || 'dark';
     applyTheme(saved);
 
-    el('authThemeToggle').addEventListener('click', toggleTheme);
-    el('galleryThemeToggle').addEventListener('click', toggleTheme);
+    el('authThemeToggle')?.addEventListener('click', toggleTheme);
+    el('galleryThemeToggle')?.addEventListener('click', toggleTheme);
+    el('mobileThemeTopBtn')?.addEventListener('click', toggleTheme);
   }
 
   function applyTheme(theme) {
@@ -46,6 +116,10 @@
     const lbl = el('authThemeLabel');
     if (lbl) {
       lbl.textContent = theme === 'dark' ? 'Ban đêm' : 'Ban ngày';
+    }
+    const metaTheme = el('metaThemeColor');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0d0e10' : '#f4f1ea');
     }
   }
 
@@ -91,7 +165,7 @@
   }
 
   // =========================================================================
-  // 1. INTERACTIVE OWL MASCOT (VIDEO 1 EYE TRACKING + WING COVER + PEEK)
+  // 1. INTERACTIVE OWL MASCOT (EYE TRACKING + WING COVER + PEEK)
   // =========================================================================
   function initOwlMascot() {
     const owl = el('interactiveOwl');
@@ -109,16 +183,11 @@
     function updateOwlWings() {
       owl.classList.remove('covering-eyes', 'peeking-eyes');
       if (isPwdFocused) {
-        if (isPwdVisible) {
-          owl.classList.add('peeking-eyes');
-        } else {
-          owl.classList.add('covering-eyes');
-        }
+        owl.classList.add(isPwdVisible ? 'peeking-eyes' : 'covering-eyes');
       }
     }
 
     function lookAtRatio(ratioX, lookDownY) {
-      // ratioX from -1 (left) to +1 (right)
       const dx = Math.max(-4.8, Math.min(4.8, ratioX * 4.5));
       const dy = Math.max(-2.5, Math.min(4.5, lookDownY));
       pupilL.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
@@ -128,7 +197,6 @@
     function trackEmailCaret() {
       if (isPwdFocused) return;
       const len = (emailInput.value || '').length;
-      // Map character index 0..32 to -0.85..+0.95 horizontal pupil movement
       const ratio = Math.min(1, len / 28) * 1.8 - 0.85;
       lookAtRatio(ratio, 3.6);
     }
@@ -138,15 +206,11 @@
       updateOwlWings();
       trackEmailCaret();
     });
-
     emailInput.addEventListener('input', trackEmailCaret);
     emailInput.addEventListener('keyup', trackEmailCaret);
     emailInput.addEventListener('click', trackEmailCaret);
-
     emailInput.addEventListener('blur', () => {
-      if (!isPwdFocused) {
-        lookAtRatio(0, 0);
-      }
+      if (!isPwdFocused) lookAtRatio(0, 0);
     });
 
     pwdInput.addEventListener('focus', () => {
@@ -156,7 +220,6 @@
     });
 
     pwdInput.addEventListener('blur', () => {
-      // Slight delay in case user clicked the show/hide password eye icon
       setTimeout(() => {
         if (document.activeElement !== pwdInput && document.activeElement !== togglePwdBtn) {
           isPwdFocused = false;
@@ -175,18 +238,14 @@
       updateOwlWings();
     });
 
-    // Subtle mouse tracking on auth view when no input is focused
     el('authView').addEventListener('pointermove', (e) => {
       if (isPwdFocused || document.activeElement === emailInput) return;
       const rect = owl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const rx = (e.clientX - cx) / 280;
-      const ry = (e.clientY - cy) / 220;
+      const rx = (e.clientX - (rect.left + rect.width / 2)) / 280;
+      const ry = (e.clientY - (rect.top + rect.height / 2)) / 220;
       lookAtRatio(rx, ry * 2.4);
     });
 
-    // Periodic natural blinking
     setInterval(() => {
       if (isPwdFocused) return;
       owl.classList.add('blinking');
@@ -195,7 +254,7 @@
   }
 
   // =========================================================================
-  // AUTHENTICATION FLOW (LOGIN + PENDING REGISTRATION)
+  // AUTHENTICATION FLOW
   // =========================================================================
   function initAuthForms() {
     const loginForm = el('loginForm');
@@ -219,7 +278,7 @@
     });
 
     el('forgotHintBtn').addEventListener('click', () => {
-      showToast('Vui lòng liên hệ Quản trị viên nội bộ (Admin) để được cấp lại mật khẩu mới nhé!');
+      showToast('Vui lòng liên hệ Quản trị viên (Admin) để được cấp lại mật khẩu nhé!');
     });
 
     loginForm.addEventListener('submit', async (e) => {
@@ -285,7 +344,7 @@
   }
 
   // =========================================================================
-  // 2. 3D CURVED CAROUSEL / COVERFLOW ENGINE (VIDEO 2 SIGNATURE ARC)
+  // 2. 3D CURVED CAROUSEL / COVERFLOW ENGINE (OPTIMIZED FOR MOBILE & DESKTOP)
   // =========================================================================
   function computeCardDimensions() {
     const vw = window.innerWidth;
@@ -294,13 +353,14 @@
     let cardH = 335;
 
     if (vw < 480) {
-      cardW = Math.min(205, vw * 0.54);
-      cardH = Math.min(275, vh * 0.42);
-    } else if (vw < 900) {
-      cardW = 225;
-      cardH = 300;
+      // Proportional portrait frame sized gracefully above mobile bottom dock
+      cardH = Math.min(285, Math.max(200, vh * 0.37));
+      cardW = Math.round(cardH * 0.74);
+    } else if (vw < 860) {
+      cardH = Math.min(310, Math.max(210, vh * 0.40));
+      cardW = Math.round(cardH * 0.75);
     } else {
-      cardH = Math.min(365, Math.max(270, vh * 0.47));
+      cardH = Math.min(365, Math.max(265, vh * 0.47));
       cardW = Math.round(cardH * 0.75);
     }
 
@@ -344,7 +404,7 @@
       card.addEventListener('click', () => {
         if (state.dragMoved) return;
         const dist = Math.abs(shortestWrappedDelta(idx, state.scrollPos, state.photos.length));
-        if (dist < 0.32) {
+        if (dist < 0.35) {
           openLightbox(idx);
         } else {
           snapToPhotoIndex(idx);
@@ -358,7 +418,6 @@
     updateEditorialMeta(state.activeIndex, true);
   }
 
-  // Shortest circular distance so the 3D arc wraps endlessly like Video 2!
   function shortestWrappedDelta(cardIdx, scrollPos, total) {
     if (total <= 0) return 0;
     let diff = cardIdx - (((scrollPos % total) + total) % total);
@@ -383,18 +442,15 @@
     const total = state.photos.length;
     if (total > 0 && state.cardEls.length === total) {
       if (!state.isDragging) {
-        // Smooth spring interpolation towards targetPos
         const diff = state.targetPos - state.scrollPos;
-        state.scrollPos += diff * 0.115;
-        if (Math.abs(diff) < 0.0005) {
-          state.scrollPos = state.targetPos;
-        }
+        state.scrollPos += diff * 0.12;
+        if (Math.abs(diff) < 0.0005) state.scrollPos = state.targetPos;
       }
 
       const vw = window.innerWidth;
       const isMobile = vw < 640;
-      const baseSpacing = isMobile ? vw * 0.36 : Math.min(215, vw * 0.155);
-      const visibleRange = Math.min(total / 2 + 0.5, isMobile ? 3.6 : 5.6);
+      const baseSpacing = isMobile ? Math.min(148, vw * 0.35) : Math.min(215, vw * 0.155);
+      const visibleRange = Math.min(total / 2 + 0.5, isMobile ? 3.4 : 5.6);
 
       const nearestIdx = normalizeIndex(state.scrollPos, total);
       if (nearestIdx !== state.activeIndex) {
@@ -414,18 +470,16 @@
           continue;
         }
 
-        // Concave amphitheater 3D arc math (matching Video 2 curved wing sweep!)
-        // Center card (d=0) sits cleanly forward; side cards fan outward and curve inward toward viewer at edges
         const sign = d < 0 ? -1 : 1;
-        const spreadX = sign * (Math.pow(absD, 0.91) * baseSpacing + (absD > 0.15 ? sign * 0 : 0));
+        const spreadX = sign * Math.pow(absD, 0.91) * baseSpacing;
         const depthZ = absD < 0.8
           ? -absD * 95
-          : -76 + Math.pow(absD - 0.8, 1.32) * (isMobile ? 28 : 46);
-        const rotY = Math.max(-56, Math.min(56, -d * (isMobile ? 18 : 14.5)));
+          : -76 + Math.pow(absD - 0.8, 1.32) * (isMobile ? 26 : 46);
+        const rotY = Math.max(-56, Math.min(56, -d * (isMobile ? 19 : 14.5)));
         const scale = absD < 0.5
           ? 1 - absD * 0.08
           : 0.96 - Math.min(0.18, (absD - 0.5) * 0.035);
-        const liftY = Math.pow(absD, 1.4) * -2.2;
+        const liftY = Math.pow(absD, 1.4) * -2.0;
 
         const opacity = absD > visibleRange - 0.8
           ? Math.max(0, (visibleRange - absD) / 0.8)
@@ -435,7 +489,6 @@
         card.style.pointerEvents = opacity > 0.15 ? 'auto' : 'none';
         card.style.zIndex = String(100 - Math.round(absD * 15));
         card.style.transform = `translate3d(${spreadX.toFixed(1)}px, ${liftY.toFixed(1)}px, ${depthZ.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        card.classList.toggle('is-center', absD < 0.35);
       }
     }
 
@@ -456,10 +509,7 @@
       el('footerUploaderMini').textContent = photo.uploader_name ? `Đăng bởi ${photo.uploader_name}` : 'Kho chung';
 
       const total = state.photos.length;
-      const curStr = String(idx + 1).padStart(2, '0');
-      const totStr = String(total).padStart(2, '0');
-      el('carouselCounter').textContent = `${curStr} / ${totStr}`;
-
+      el('carouselCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
       const pct = total > 0 ? ((idx + 1) / total) * 100 : 100;
       el('carouselProgressBar').style.width = `${Math.max(12, pct)}%`;
     };
@@ -475,7 +525,7 @@
       applyContent();
       headline.style.opacity = '1';
       headline.style.transform = 'translateY(0)';
-    }, 95);
+    }, 90);
   }
 
   function initCarouselInteractions() {
@@ -486,6 +536,7 @@
       state.isDragging = true;
       state.dragMoved = false;
       state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
       state.dragStartPos = state.scrollPos;
       state.lastPointerX = e.clientX;
       state.lastPointerTime = performance.now();
@@ -495,10 +546,11 @@
     window.addEventListener('pointermove', (e) => {
       if (!state.isDragging) return;
       const dx = e.clientX - state.dragStartX;
-      if (Math.abs(dx) > 6) {
+      const dy = e.clientY - state.dragStartY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
         state.dragMoved = true;
       }
-      const sensitivity = window.innerWidth < 640 ? 150 : 210;
+      const sensitivity = window.innerWidth < 640 ? 125 : 210;
       state.scrollPos = state.dragStartPos - dx / sensitivity;
       state.targetPos = state.scrollPos;
 
@@ -512,18 +564,16 @@
     const endDrag = () => {
       if (!state.isDragging) return;
       state.isDragging = false;
-      // Apply flick momentum and snap cleanly to nearest integer card
-      const momentumCards = -state.velocity * 2.4;
+      const momentumCards = -state.velocity * 2.2;
       state.targetPos = Math.round(state.scrollPos + momentumCards);
       setTimeout(() => {
         state.dragMoved = false;
-      }, 60);
+      }, 65);
     };
 
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
-    // Trackpad & mouse wheel horizontal/vertical smooth scrolling
     stage.addEventListener(
       'wheel',
       (e) => {
@@ -539,11 +589,10 @@
       { passive: false }
     );
 
-    el('prevPhotoBtn').addEventListener('click', () => {
+    el('prevPhotoBtn')?.addEventListener('click', () => {
       state.targetPos = Math.round(state.targetPos) - 1;
     });
-
-    el('nextPhotoBtn').addEventListener('click', () => {
+    el('nextPhotoBtn')?.addEventListener('click', () => {
       state.targetPos = Math.round(state.targetPos) + 1;
     });
 
@@ -551,7 +600,6 @@
       if (state.photos.length) computeCardDimensions();
     });
 
-    // Keyboard navigation
     window.addEventListener('keydown', (e) => {
       if (!state.user) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -572,13 +620,50 @@
   }
 
   // =========================================================================
-  // 3. LIGHTBOX + FILMSTRIP THUMBNAILS (VIDEO 2 0:09 - 0:17)
+  // 3. LIGHTBOX + MOBILE TOUCH SWIPE + NATIVE SHARE + FILMSTRIP
   // =========================================================================
   function initLightbox() {
     el('lbCloseBtn').addEventListener('click', closeLightbox);
     el('lightboxBackdrop').addEventListener('click', closeLightbox);
     el('lbPrevBtn').addEventListener('click', () => stepLightbox(-1));
     el('lbNextBtn').addEventListener('click', () => stepLightbox(1));
+
+    // Mobile horizontal swipe inside Lightbox
+    const swipeArea = el('lightboxSwipeArea');
+    let lbTouchX = 0;
+    let lbTouchY = 0;
+    swipeArea.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        lbTouchX = e.touches[0].clientX;
+        lbTouchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    swipeArea.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - lbTouchX;
+      const dy = e.changedTouches[0].clientY - lbTouchY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        stepLightbox(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // Mobile Web Share API support
+    const shareBtn = el('lbShareBtn');
+    if (navigator.share) {
+      shareBtn.classList.remove('hidden');
+      shareBtn.addEventListener('click', async () => {
+        const p = state.photos[state.lightboxIndex];
+        if (!p) return;
+        try {
+          await navigator.share({
+            title: p.title || 'Kho Ảnh Nội Bộ',
+            text: p.description || p.subtitle || '',
+            url: new URL(p.image_url, window.location.origin).href,
+          });
+        } catch (_) {}
+      });
+    }
 
     el('lbDeleteBtn').addEventListener('click', async () => {
       const photo = state.photos[state.lightboxIndex];
@@ -622,9 +707,7 @@
         el('editPhotoModal').classList.add('hidden');
         showToast('Đã cập nhật thông tin ảnh.');
         await reloadPhotos();
-        if (state.lightboxOpen) {
-          renderLightboxSlide(state.lightboxIndex);
-        }
+        if (state.lightboxOpen) renderLightboxSlide(state.lightboxIndex);
       } catch (err) {
         showToast(err.message, true);
       }
@@ -700,26 +783,32 @@
   }
 
   // =========================================================================
-  // 4. DIRECT WEB & MOBILE UPLOAD (WITH GOOGLE DRIVE SYNC PROGRESS)
+  // 4. DIRECT UPLOAD & MOBILE CAMERA CAPTURE
   // =========================================================================
   function initUploadModal() {
     const modal = el('uploadModal');
     const fileInput = el('photoFileInput');
+    const cameraInput = el('cameraCaptureInput');
     const dropZone = el('dropZone');
     const previewStrip = el('uploadPreviewStrip');
 
     const openModal = () => modal.classList.remove('hidden');
-    el('openUploadBtn').addEventListener('click', openModal);
-    el('emptyUploadCta').addEventListener('click', openModal);
+    el('openUploadBtn')?.addEventListener('click', openModal);
+    el('mobNavUploadFab')?.addEventListener('click', openModal);
+    el('emptyUploadCta')?.addEventListener('click', openModal);
 
-    function renderSelectedPreviews(files) {
+    el('pickGalleryBtn')?.addEventListener('click', () => fileInput.click());
+    el('takeCameraBtn')?.addEventListener('click', () => cameraInput.click());
+
+    function setChosenFiles(fileList) {
+      state.selectedFiles = Array.from(fileList || []);
       previewStrip.innerHTML = '';
-      if (!files || !files.length) {
+      if (!state.selectedFiles.length) {
         previewStrip.classList.add('hidden');
         return;
       }
       previewStrip.classList.remove('hidden');
-      Array.from(files).slice(0, 8).forEach((file) => {
+      state.selectedFiles.slice(0, 8).forEach((file) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = document.createElement('img');
@@ -730,8 +819,10 @@
       });
     }
 
-    fileInput.addEventListener('change', () => renderSelectedPreviews(fileInput.files));
+    fileInput.addEventListener('change', () => setChosenFiles(fileInput.files));
+    cameraInput.addEventListener('change', () => setChosenFiles(cameraInput.files));
 
+    dropZone.addEventListener('click', () => fileInput.click());
     dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
       dropZone.classList.add('dragover');
@@ -741,20 +832,19 @@
       e.preventDefault();
       dropZone.classList.remove('dragover');
       if (e.dataTransfer.files?.length) {
-        fileInput.files = e.dataTransfer.files;
-        renderSelectedPreviews(fileInput.files);
+        setChosenFiles(e.dataTransfer.files);
       }
     });
 
     el('uploadForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!fileInput.files || !fileInput.files.length) {
-        showToast('Vui lòng chọn ít nhất 1 bức ảnh để tải lên!', true);
+      if (!state.selectedFiles.length) {
+        showToast('Vui lòng chạm chọn ảnh hoặc chụp từ Camera trước nhé!', true);
         return;
       }
 
       const formData = new FormData();
-      Array.from(fileInput.files).forEach((f) => formData.append('photos', f));
+      state.selectedFiles.forEach((f) => formData.append('photos', f));
       formData.append('title', el('upTitle').value.trim());
       formData.append('subtitle', el('upSubtitle').value.trim());
       formData.append('category', el('upCategory').value.trim());
@@ -766,8 +856,10 @@
       const submitBtn = el('uploadSubmitBtn');
 
       progWrap.classList.remove('hidden');
-      progFill.style.width = '5%';
-      progText.textContent = 'Đang tải ảnh lên & đồng bộ Google Drive...';
+      progFill.style.width = '6%';
+      progText.textContent = state.driveReady
+        ? 'Đang tải ảnh lên & đồng bộ thẳng vào Google Drive...'
+        : 'Đang tải ảnh lên kho chung...';
       submitBtn.disabled = true;
 
       const xhr = new XMLHttpRequest();
@@ -792,15 +884,16 @@
           progFill.style.width = '100%';
           el('uploadForm').reset();
           el('upCategory').value = 'KHO ẢNH CHUNG · NỘI BỘ';
+          state.selectedFiles = [];
           previewStrip.innerHTML = '';
           previewStrip.classList.add('hidden');
           modal.classList.add('hidden');
 
           const count = resp.uploaded?.length || 1;
           if (resp.drive_synced) {
-            showToast(`Đã tải lên ${count} ảnh và đồng bộ thẳng lên Google Drive!`);
+            showToast(`✅ Đã tải ${count} ảnh vào thư mục Google Drive của nhóm!`);
           } else if (resp.drive_warnings?.length) {
-            showToast(`Đã lưu ${count} ảnh trên web (Lưu ý Drive: ${resp.drive_warnings[0]})`, true);
+            showToast(`Đã lưu ${count} ảnh (Lưu ý Drive: ${resp.drive_warnings[0]})`, true);
           } else {
             showToast(`Đã tải lên ${count} ảnh vào kho chung!`);
           }
@@ -824,15 +917,22 @@
   }
 
   // =========================================================================
-  // 5. ALBUM GRID DRAWER (QUICK FILTER & MOBILE JUMP)
+  // 5. ALBUM GRID & MOBILE BOTTOM DOCK NAVIGATION
   // =========================================================================
-  function initGridModal() {
-    el('openGridDrawerBtn').addEventListener('click', () => {
+  function initGridAndMobileDock() {
+    const openAlbum = () => {
       renderAlbumGrid();
       el('gridModal').classList.remove('hidden');
+    };
+
+    el('openGridDrawerBtn')?.addEventListener('click', openAlbum);
+    el('mobNavAlbumBtn')?.addEventListener('click', openAlbum);
+    el('mobNav3DBtn')?.addEventListener('click', () => {
+      document.querySelectorAll('.dialog-overlay').forEach((d) => d.classList.add('hidden'));
+      closeLightbox();
     });
 
-    el('gridSearchInput').addEventListener('input', renderAlbumGrid);
+    el('gridSearchInput')?.addEventListener('input', renderAlbumGrid);
   }
 
   function renderAlbumGrid() {
@@ -870,20 +970,27 @@
       card.addEventListener('click', () => {
         el('gridModal').classList.add('hidden');
         snapToPhotoIndex(idx);
-        setTimeout(() => openLightbox(idx), 280);
+        setTimeout(() => openLightbox(idx), 240);
       });
       grid.appendChild(card);
     });
   }
 
   // =========================================================================
-  // 6. ADMIN PANEL (MEMBER APPROVAL + GOOGLE DRIVE OAUTH2)
+  // 6. ADMIN PANEL & GOOGLE DRIVE STORAGE INTEGRATION
   // =========================================================================
   function initAdminPanel() {
-    el('openAdminBtn').addEventListener('click', async () => {
+    const openAdmin = async (defaultTab) => {
       el('adminModal').classList.remove('hidden');
+      if (defaultTab) {
+        document.querySelector(`[data-tab="${defaultTab}"]`)?.click();
+      }
       await Promise.all([loadAdminUsers(), loadAdminDriveStatus()]);
-    });
+    };
+
+    el('openAdminBtn')?.addEventListener('click', () => openAdmin());
+    el('mobNavAdminBtn')?.addEventListener('click', () => openAdmin());
+    el('quickConnectDriveBtn')?.addEventListener('click', () => openAdmin('tabDrive'));
 
     document.querySelectorAll('.admin-tab').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => {
@@ -919,6 +1026,13 @@
       navigator.clipboard.writeText(uri).then(() => showToast('Đã sao chép Redirect URI!'));
     });
 
+    el('copyRefreshTokenBtn')?.addEventListener('click', () => {
+      if (!state.latestRefreshToken) return;
+      navigator.clipboard
+        .writeText(state.latestRefreshToken)
+        .then(() => showToast('Đã sao chép GOOGLE_REFRESH_TOKEN!'));
+    });
+
     el('connectGoogleOAuthBtn').addEventListener('click', async () => {
       try {
         const res = await apiJSON('/api/admin/drive/oauth-url', {
@@ -946,7 +1060,7 @@
             folder_name: el('gdFolderName').value.trim(),
           }),
         });
-        showToast(res.connected ? 'Đã lưu & đồng bộ cấu hình Google Drive!' : 'Đã lưu thông số cấu hình.');
+        showToast(res.connected ? 'Đã lưu & đồng bộ Google Drive!' : 'Đã lưu thông số cấu hình.');
         await loadAdminDriveStatus();
         updateDriveBadge(res.connected);
       } catch (err) {
@@ -956,8 +1070,12 @@
 
     el('forceSyncDriveBtn').addEventListener('click', async () => {
       try {
-        await apiJSON('/api/admin/drive/sync', { method: 'POST' });
-        showToast('Đã đồng bộ toàn bộ tài khoản & danh mục ảnh lên Google Drive!');
+        const res = await apiJSON('/api/admin/drive/sync', { method: 'POST' });
+        if (res.refresh_token) {
+          state.latestRefreshToken = res.refresh_token;
+          el('refreshTokenExportBox')?.classList.remove('hidden');
+        }
+        showToast('Đã đồng bộ tài khoản & danh mục ảnh lên Google Drive!');
         await loadAdminDriveStatus();
       } catch (err) {
         showToast(err.message, true);
@@ -972,9 +1090,8 @@
       const users = res.users || [];
       const pendingCount = users.filter((u) => u.status === 'pending').length;
 
-      const topBadge = el('pendingUsersBadge');
-      const tabBadge = el('tabPendingCount');
-      [topBadge, tabBadge].forEach((b) => {
+      [el('pendingUsersBadge'), el('tabPendingCount'), el('mobPendingBadge')].forEach((b) => {
+        if (!b) return;
         b.textContent = String(pendingCount);
         b.classList.toggle('hidden', pendingCount === 0);
       });
@@ -1087,25 +1204,25 @@
       updateDriveBadge(d.connected);
 
       if (d.connected) {
-        title.textContent = '✅ Đã kết nối Google Drive thành công';
+        title.textContent = '✅ Đang lưu trữ vĩnh viễn trên Google Drive';
         const acc = d.connected_email ? ` (${d.connected_email})` : '';
-        const folderInfo = d.folder_name ? `Thư mục kho chung: "${d.folder_name}"` : '';
-        desc.textContent = `Tài khoản Google Drive${acc} đang đồng bộ trực tiếp cả Kho ảnh chung lẫn Danh sách tài khoản thành viên. ${folderInfo}`;
+        const folderInfo = d.folder_name || 'Kho_Anh_Noi_Bo_Vault';
+        desc.textContent = `Mọi bức ảnh tải lên từ điện thoại/máy tính và danh sách thành viên đều được lưu thẳng vào thư mục "${folderInfo}" trên Google Drive${acc}.`;
         if (d.folder_url) {
           folderLink.href = d.folder_url;
           folderLink.classList.remove('hidden');
         }
         syncBtn.classList.remove('hidden');
       } else {
-        title.textContent = '⚡ Đang chạy ở chế độ Bộ nhớ máy chủ (Chưa gắn Google Drive)';
+        title.textContent = '⚠️ Đang lưu tạm trên máy chủ (Chưa nối Google Drive)';
         desc.textContent =
-          'Bạn có thể tải ảnh và trải nghiệm ngay lập tức. Khi đưa lên Google Cloud Run, hãy kết nối Google Drive bên dưới để toàn bộ ảnh gốc & tài khoản được lưu vĩnh viễn trên Google Drive của bạn.';
+          'Hiện tại ảnh tải lên mới lưu trong bộ nhớ tạm của server (/tmp). Hãy bấm kết nối Google Drive bên dưới để mọi bức ảnh gốc được cất giữ vĩnh viễn trên Google Drive của anh!';
         folderLink.classList.add('hidden');
         syncBtn.classList.add('hidden');
       }
 
       if (d.last_sync_error) {
-        desc.textContent += ` [Lưu ý đồng bộ gần nhất: ${d.last_sync_error}]`;
+        desc.textContent += ` [Lưu ý đồng bộ: ${d.last_sync_error}]`;
       }
     } catch (_) {}
   }
@@ -1113,12 +1230,19 @@
   function updateDriveBadge(connected) {
     state.driveReady = !!connected;
     const badge = el('driveSyncBadge');
-    if (connected) {
-      badge.textContent = 'Google Drive Sync';
-      badge.classList.add('drive-ok');
-    } else {
-      badge.textContent = 'Local Storage';
-      badge.classList.remove('drive-ok');
+    if (badge) {
+      if (connected) {
+        badge.textContent = 'Google Drive';
+        badge.classList.add('drive-ok');
+      } else {
+        badge.textContent = 'Lưu tạm';
+        badge.classList.remove('drive-ok');
+      }
+    }
+    const reminder = el('adminDriveReminder');
+    if (reminder) {
+      const showReminder = state.user?.role === 'admin' && !connected;
+      reminder.classList.toggle('hidden', !showReminder);
     }
   }
 
@@ -1160,28 +1284,44 @@
     el('currentUserAvatar').textContent = (u.display_name || u.email || 'U').trim().charAt(0).toUpperCase();
 
     const isAdmin = u.role === 'admin';
-    el('openAdminBtn').classList.toggle('hidden', !isAdmin);
+    el('openAdminBtn')?.classList.toggle('hidden', !isAdmin);
+    el('mobNavAdminBtn')?.classList.toggle('hidden', !isAdmin);
 
     await reloadPhotos();
     if (isAdmin) {
       loadAdminUsers();
     }
 
-    // Check URL query notification after Google Drive OAuth callback
+    // Handle PWA shortcut actions & OAuth callback notifications
     const params = new URLSearchParams(window.location.search);
     const oauthState = params.get('drive_oauth');
-    if (oauthState) {
+    const action = params.get('action');
+
+    if (oauthState || action) {
       window.history.replaceState({}, '', '/');
-      if (oauthState === 'connected') {
-        showToast('🎉 Đã kết nối Google Drive thành công! Kho ảnh đã đồng bộ.');
-        if (isAdmin) {
-          el('adminModal').classList.remove('hidden');
-          document.querySelector('[data-tab="tabDrive"]')?.click();
-          loadAdminDriveStatus();
+    }
+
+    if (oauthState === 'connected') {
+      showToast('🎉 Đã kết nối Google Drive thành công! Ảnh sẽ lưu thẳng vào Drive của anh.');
+      if (isAdmin) {
+        el('adminModal').classList.remove('hidden');
+        document.querySelector('[data-tab="tabDrive"]')?.click();
+        const syncRes = await apiJSON('/api/admin/drive/sync', { method: 'POST' }).catch(() => null);
+        if (syncRes?.refresh_token) {
+          state.latestRefreshToken = syncRes.refresh_token;
+          el('refreshTokenExportBox')?.classList.remove('hidden');
         }
-      } else {
-        showToast('Kết nối Google Drive chưa hoàn tất: ' + oauthState, true);
+        loadAdminDriveStatus();
       }
+    } else if (oauthState) {
+      showToast('Kết nối Google Drive chưa hoàn tất: ' + oauthState, true);
+    }
+
+    if (action === 'upload') {
+      el('uploadModal').classList.remove('hidden');
+    } else if (action === 'album') {
+      renderAlbumGrid();
+      el('gridModal').classList.remove('hidden');
     }
   }
 
@@ -1195,12 +1335,13 @@
 
   async function bootstrap() {
     initTheme();
+    initPWA();
     initOwlMascot();
     initAuthForms();
     initCarouselInteractions();
     initLightbox();
     initUploadModal();
-    initGridModal();
+    initGridAndMobileDock();
     initAdminPanel();
     initCloseButtons();
 
