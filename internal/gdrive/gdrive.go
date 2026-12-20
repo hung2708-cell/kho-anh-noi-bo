@@ -238,9 +238,9 @@ func (sm *SyncManager) EnsureVaultFolder() (string, error) {
 		folderName = defaultVaultFolderName
 	}
 
-	// Search by folder name
+	// Search by folder name (including Shared Drives)
 	q := fmt.Sprintf("mimeType='application/vnd.google-apps.folder' and name='%s' and trashed=false", strings.ReplaceAll(folderName, "'", "\\'"))
-	searchURL := "https://www.googleapis.com/drive/v3/files?fields=files(id,name)&q=" + url.QueryEscape(q)
+	searchURL := "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,name)&q=" + url.QueryEscape(q)
 	req, _ := http.NewRequest("GET", searchURL, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := sm.httpClient.Do(req)
@@ -296,46 +296,67 @@ func (sm *SyncManager) EnsureVaultFolder() (string, error) {
 	return created.ID, nil
 }
 
-// BootstrapFromDrive pulls `_vault_state_db.json` from Google Drive on Cloud Run cold start.
+// BootstrapFromDrive pulls `_vault_state_db.json` AND scans all real photos inside the Google Drive folder on cold start.
 func (sm *SyncManager) BootstrapFromDrive() error {
 	if !sm.IsConfigured() {
 		return nil
 	}
-	token, err := sm.getAccessToken()
+	var token string
+	var err error
+	// Retry up to 3 times against transient network hiccups during container cold-start
+	for attempt := 0; attempt < 3; attempt++ {
+		token, err = sm.getAccessToken()
+		if err == nil {
+			break
+		}
+		time.Sleep(time.Duration(attempt+1) * 800 * time.Millisecond)
+	}
 	if err != nil {
 		sm.setLastErr(err)
 		return err
 	}
+
 	folderID, err := sm.EnsureVaultFolder()
 	if err != nil {
 		sm.setLastErr(err)
 		return err
 	}
 
-	fileID, err := sm.findStateFileID(token, folderID)
-	if err != nil || fileID == "" {
-		// No remote state yet; push current initial state up to Google Drive
-		snapshot, err := sm.store.ExportStateBytes()
-		if err == nil {
-			return sm.PushStateToDrive(snapshot)
+	fileID, findErr := sm.findStateFileID(token, folderID)
+	if findErr == nil && fileID != "" {
+		raw, dlErr := sm.DownloadFile(fileID)
+		if dlErr == nil {
+			if restErr := sm.store.RestoreRemoteState(raw); restErr == nil {
+				_ = sm.store.UpdateDriveConfig(func(c *store.DriveConfig) {
+					c.StateFileID = fileID
+					c.LastSyncAt = time.Now().UTC()
+				})
+			} else {
+				sm.setLastErr(restErr)
+			}
+		} else {
+			sm.setLastErr(dlErr)
 		}
-		return nil
 	}
 
-	raw, err := sm.DownloadFile(fileID)
-	if err != nil {
-		sm.setLastErr(err)
-		return err
+	// ALWAYS scan the Google Drive folder for existing image files (even if _vault_state_db.json did not exist yet
+	// or was stored on a Shared Drive!). This guarantees uploaded photos in Drive NEVER disappear after a restart!
+	_, scanErr := sm.SyncExistingFolderImages()
+	if scanErr != nil {
+		sm.setLastErr(scanErr)
+		return scanErr
 	}
-	if err := sm.store.RestoreRemoteState(raw); err != nil {
-		sm.setLastErr(err)
-		return err
+
+	// If no remote state file existed yet, push the newly hydrated state (including any discovered Drive images) now
+	if fileID == "" {
+		if snapshot, expErr := sm.store.ExportStateBytes(); expErr == nil {
+			if pushErr := sm.PushStateToDrive(snapshot); pushErr != nil {
+				sm.setLastErr(pushErr)
+				return pushErr
+			}
+		}
 	}
-	_ = sm.store.UpdateDriveConfig(func(c *store.DriveConfig) {
-		c.StateFileID = fileID
-		c.LastSyncAt = time.Now().UTC()
-	})
-	_, _ = sm.SyncExistingFolderImages()
+
 	sm.setLastErr(nil)
 	return nil
 }
@@ -379,47 +400,78 @@ func (sm *SyncManager) SyncExistingFolderImages() (int, error) {
 		return 0, err
 	}
 
-	q := fmt.Sprintf("'%s' in parents and mimeType contains 'image/' and trashed=false", folderID)
-	listURL := "https://www.googleapis.com/drive/v3/files?pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=createdTime desc&fields=files(id,name,mimeType,size,createdTime)&q=" + url.QueryEscape(q)
-	req, _ := http.NewRequest("GET", listURL, nil)
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := sm.httpClient.Do(req)
-	if err != nil {
-		return 0, err
-	}
-	defer resp.Body.Close()
+	q := fmt.Sprintf("'%s' in parents and (mimeType contains 'image/' or fileExtension='heic' or fileExtension='heif' or fileExtension='avif' or fileExtension='webp' or fileExtension='jpg' or fileExtension='jpeg' or fileExtension='png') and name != '%s' and trashed=false", folderID, remoteStateFileName)
 
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-		return 0, fmt.Errorf("quét ảnh trong thư mục Drive lỗi (%d): %s", resp.StatusCode, string(body))
+	type rawDriveFile struct {
+		ID          string `json:"id"`
+		Name        string `json:"name"`
+		MimeType    string `json:"mimeType"`
+		Size        string `json:"size"`
+		CreatedTime string `json:"createdTime"`
+	}
+	var allFiles []rawDriveFile
+	pageToken := ""
+
+	for page := 0; page < 10; page++ {
+		listURL := "https://www.googleapis.com/drive/v3/files?pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=createdTime desc&fields=nextPageToken,files(id,name,mimeType,size,createdTime)&q=" + url.QueryEscape(q)
+		if pageToken != "" {
+			listURL += "&pageToken=" + url.QueryEscape(pageToken)
+		}
+		req, _ := http.NewRequest("GET", listURL, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp, err := sm.httpClient.Do(req)
+		if err != nil {
+			return 0, err
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+			resp.Body.Close()
+			return 0, fmt.Errorf("quét ảnh trong thư mục Drive lỗi (%d): %s", resp.StatusCode, string(body))
+		}
+
+		var parsed struct {
+			NextPageToken string         `json:"nextPageToken"`
+			Files         []rawDriveFile `json:"files"`
+		}
+		decErr := json.NewDecoder(resp.Body).Decode(&parsed)
+		resp.Body.Close()
+		if decErr != nil {
+			return 0, decErr
+		}
+		allFiles = append(allFiles, parsed.Files...)
+		if parsed.NextPageToken == "" {
+			break
+		}
+		pageToken = parsed.NextPageToken
 	}
 
-	var parsed struct {
-		Files []struct {
-			ID          string `json:"id"`
-			Name        string `json:"name"`
-			MimeType    string `json:"mimeType"`
-			Size        string `json:"size"`
-			CreatedTime string `json:"createdTime"`
-		} `json:"files"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
-		return 0, err
-	}
-
-	entries := make([]store.Photo, 0, len(parsed.Files))
+	entries := make([]store.Photo, 0, len(allFiles))
 	cfg := sm.store.GetDriveConfig()
 	catName := strings.ToUpper(strings.TrimSpace(cfg.FolderName))
 	if catName == "" {
 		catName = "GOOGLE DRIVE · KHO CHUNG"
 	}
 
-	for _, f := range parsed.Files {
+	for _, f := range allFiles {
 		created := time.Now().UTC()
 		if t, err := time.Parse(time.RFC3339, f.CreatedTime); err == nil {
 			created = t
 		}
 		cleanTitle := f.Name
+		// Strip timestamp prefix `YYYYMMDD_HHMMSS_` automatically added during web upload so recovered titles look clean!
+		if len(cleanTitle) > 16 && cleanTitle[8] == '_' && cleanTitle[15] == '_' {
+			isDigits := true
+			for idx, ch := range cleanTitle[:15] {
+				if idx != 8 && (ch < '0' || ch > '9') {
+					isDigits = false
+					break
+				}
+			}
+			if isDigits {
+				cleanTitle = cleanTitle[16:]
+			}
+		}
 		if dot := strings.LastIndex(cleanTitle, "."); dot > 0 {
 			cleanTitle = cleanTitle[:dot]
 		}
@@ -429,14 +481,31 @@ func (sm *SyncManager) SyncExistingFolderImages() (int, error) {
 			cleanTitle = "Khoảnh khắc Drive"
 		}
 
+		mimeType := f.MimeType
+		if mimeType == "" || mimeType == "application/octet-stream" {
+			lowerName := strings.ToLower(f.Name)
+			switch {
+			case strings.HasSuffix(lowerName, ".heic"), strings.HasSuffix(lowerName, ".heif"):
+				mimeType = "image/heic"
+			case strings.HasSuffix(lowerName, ".avif"):
+				mimeType = "image/avif"
+			case strings.HasSuffix(lowerName, ".webp"):
+				mimeType = "image/webp"
+			case strings.HasSuffix(lowerName, ".png"):
+				mimeType = "image/png"
+			default:
+				mimeType = "image/jpeg"
+			}
+		}
+
 		entries = append(entries, store.Photo{
 			ID:           "drv_" + f.ID,
 			Title:        cleanTitle + ".",
-			Subtitle:     "Đồng bộ từ Google Drive",
+			Subtitle:     "Lưu trữ trên Google Drive",
 			Category:     catName,
-			Description:  "Ảnh được đồng bộ trực tiếp từ thư mục Google Drive chung của nhóm.",
+			Description:  "Ảnh được đồng bộ và lưu trữ an toàn trên thư mục Google Drive chung.",
 			FileName:     f.Name,
-			MimeType:     f.MimeType,
+			MimeType:     mimeType,
 			DriveFileID:  f.ID,
 			UploaderID:   "gdrive",
 			UploaderName: "Google Drive",
@@ -450,7 +519,7 @@ func (sm *SyncManager) SyncExistingFolderImages() (int, error) {
 
 func (sm *SyncManager) findStateFileID(token, folderID string) (string, error) {
 	q := fmt.Sprintf("'%s' in parents and name='%s' and trashed=false", folderID, remoteStateFileName)
-	u := "https://www.googleapis.com/drive/v3/files?fields=files(id,modifiedTime)&orderBy=modifiedTime desc&q=" + url.QueryEscape(q)
+	u := "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&q=" + url.QueryEscape(q)
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := sm.httpClient.Do(req)
@@ -458,6 +527,11 @@ func (sm *SyncManager) findStateFileID(token, folderID string) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return "", fmt.Errorf("find state file error (%d): %s", resp.StatusCode, string(body))
+	}
 
 	var res struct {
 		Files []struct {
@@ -499,8 +573,8 @@ func (sm *SyncManager) PushStateToDrive(snapshot []byte) error {
 	}
 
 	if fileID != "" {
-		// Update existing state file content
-		patchURL := fmt.Sprintf("https://www.googleapis.com/upload/drive/v3/files/%s?uploadType=media", url.PathEscape(fileID))
+		// Update existing state file content (with Shared Drives support!)
+		patchURL := fmt.Sprintf("https://www.googleapis.com/upload/drive/v3/files/%s?uploadType=media&supportsAllDrives=true", url.PathEscape(fileID))
 		req, _ := http.NewRequest("PATCH", patchURL, bytes.NewReader(snapshot))
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
@@ -646,7 +720,7 @@ func (sm *SyncManager) DeleteFile(driveFileID string) error {
 	if err != nil {
 		return err
 	}
-	delURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s", url.PathEscape(driveFileID))
+	delURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?supportsAllDrives=true", url.PathEscape(driveFileID))
 	req, _ := http.NewRequest("DELETE", delURL, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := sm.httpClient.Do(req)

@@ -43,7 +43,12 @@ func main() {
 		} else {
 			log.Printf("[DRIVE] Đã đồng bộ dữ liệu từ Google Drive thành công!")
 		}
+	} else {
+		log.Printf("[DRIVE-WARN] Chưa cấu hình GOOGLE_REFRESH_TOKEN trong biến môi trường — dữ liệu hiện đang lưu tạm trên container (%s)!", dataDir)
 	}
+
+	// Self keep-alive loop for Render Web Service (prevents 15-minute idle spin-down while running)
+	go startSelfKeepAlive(port)
 
 	webSubFS, err := fs.Sub(embeddedWeb, "web")
 	if err != nil {
@@ -77,7 +82,29 @@ func main() {
 	<-stop
 
 	log.Printf("[INFO] Đang đóng kết nối an toàn...")
+	// Flush latest vault state to Google Drive synchronously before container exits (SIGTERM on Render spin-down / redeploy)
+	if driveManager.IsConfigured() {
+		if snap, err := vaultStore.ExportStateBytes(); err == nil {
+			_ = driveManager.PushStateToDrive(snap)
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)
+}
+
+func startSelfKeepAlive(port string) {
+	extURL := os.Getenv("RENDER_EXTERNAL_URL")
+	if extURL == "" {
+		return
+	}
+	client := &http.Client{Timeout: 15 * time.Second}
+	ticker := time.NewTicker(9 * time.Minute)
+	defer ticker.Stop()
+	for range ticker.C {
+		resp, err := client.Get(extURL + "/healthz")
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+	}
 }

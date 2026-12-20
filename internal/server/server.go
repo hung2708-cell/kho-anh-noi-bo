@@ -197,7 +197,7 @@ func (s *AppServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tok, err := s.store.SignToken(user, 14*24*time.Hour)
+	tok, err := s.store.SignToken(user, 90*24*time.Hour)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "không thể khởi tạo phiên đăng nhập")
 		return
@@ -207,14 +207,15 @@ func (s *AppServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Name:     sessionCookieName,
 		Value:    tok,
 		Path:     "/",
-		MaxAge:   int((14 * 24 * time.Hour).Seconds()),
+		MaxAge:   int((90 * 24 * time.Hour).Seconds()),
 		HttpOnly: true,
 		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"user": user,
+		"user":  user,
+		"token": tok,
 	})
 }
 
@@ -260,9 +261,25 @@ func (s *AppServer) handleMe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"authenticated": false})
 		return
 	}
+
+	// Sliding 90-day session renewal so active users never get logged out after leaving the app idle
+	freshTok, _ := s.store.SignToken(u, 90*24*time.Hour)
+	if freshTok != "" {
+		http.SetCookie(w, &http.Cookie{
+			Name:     sessionCookieName,
+			Value:    freshTok,
+			Path:     "/",
+			MaxAge:   int((90 * 24 * time.Hour).Seconds()),
+			HttpOnly: true,
+			Secure:   isHTTPS(r),
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"authenticated": true,
 		"user":          u,
+		"token":         freshTok,
 		"drive_ready":   s.drive.IsConfigured(),
 	})
 }
@@ -289,13 +306,29 @@ func toPhotoDTO(p store.Photo, u store.PublicUser) photoDTO {
 
 func (s *AppServer) handleListPhotos(w http.ResponseWriter, r *http.Request, u store.PublicUser) {
 	photos := s.store.ListPhotos()
+	// Self-heal: if Drive is configured and current list only has built-in demo samples (or is empty), trigger an immediate Drive scan!
+	if s.drive.IsConfigured() {
+		onlySystem := true
+		for _, p := range photos {
+			if p.UploaderID != "system" {
+				onlySystem = false
+				break
+			}
+		}
+		if onlySystem {
+			if added, err := s.drive.SyncExistingFolderImages(); err == nil && added > 0 {
+				photos = s.store.ListPhotos()
+			}
+		}
+	}
 	out := make([]photoDTO, 0, len(photos))
 	for _, p := range photos {
 		out = append(out, toPhotoDTO(p, u))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"photos":      out,
-		"drive_ready": s.drive.IsConfigured(),
+		"photos":          out,
+		"drive_ready":     s.drive.IsConfigured(),
+		"drive_sync_err":  s.drive.LastSyncError(),
 	})
 }
 

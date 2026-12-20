@@ -148,3 +148,48 @@ func TestEndToEndAuthApprovalAndPhotoUpload(t *testing.T) {
 		t.Fatalf("served image bytes mismatch")
 	}
 }
+
+func TestColdStartStatelessAdminTokenSurvivesContainerWipe(t *testing.T) {
+	t.Setenv("ADMIN_EMAIL", "hungla.gtvt@gmail.com")
+	t.Setenv("ADMIN_PASSWORD", "MatKhauAdminTest@2026")
+	t.Setenv("GOOGLE_REFRESH_TOKEN", "1//test-refresh-token-seed")
+
+	// Instance 1: Fresh container cold start (no JWT_SECRET set manually)
+	dir1, err := os.MkdirTemp("", "vault-cold1-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir1)
+
+	vs1, err := store.NewVaultStore(dir1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminUser, err := vs1.Authenticate("hungla.gtvt@gmail.com", "MatKhauAdminTest@2026")
+	if err != nil {
+		t.Fatalf("authenticate on instance 1 failed: %v", err)
+	}
+	tok, err := vs1.SignToken(adminUser, 3600*1e9)
+	if err != nil {
+		t.Fatalf("sign token failed: %v", err)
+	}
+
+	// Instance 2: Render spins down container & wipes /tmp completely, creating brand new VaultStore
+	dir2, err := os.MkdirTemp("", "vault-cold2-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir2)
+
+	vs2, err := store.NewVaultStore(dir2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifiedUser, err := vs2.VerifyToken(tok)
+	if err != nil {
+		t.Fatalf("expected JWT session to survive container wipe without logging user out, got error: %v", err)
+	}
+	if verifiedUser.Email != "hungla.gtvt@gmail.com" || verifiedUser.Role != store.RoleAdmin {
+		t.Fatalf("unexpected verified user after cold start: %+v", verifiedUser)
+	}
+}

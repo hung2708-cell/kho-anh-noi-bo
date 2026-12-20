@@ -45,6 +45,25 @@ type User struct {
 	ApprovedAt   *time.Time `json:"approved_at,omitempty"`
 }
 
+func deterministicID(prefix, seed string) string {
+	sum := sha256.Sum256([]byte("photo-vault-id-v1:" + strings.ToLower(strings.TrimSpace(seed))))
+	return prefix + hex.EncodeToString(sum[:8])
+}
+
+func deriveFallbackJWTSecret() string {
+	// Derive a stable HMAC key across container cold-starts even if JWT_SECRET env var was omitted on Render Dashboard!
+	parts := []string{
+		strings.TrimSpace(os.Getenv("GOOGLE_REFRESH_TOKEN")),
+		strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+		strings.TrimSpace(os.Getenv("ADMIN_PASSWORD")),
+		strings.ToLower(strings.TrimSpace(os.Getenv("ADMIN_EMAIL"))),
+		strings.TrimSpace(os.Getenv("GOOGLE_DRIVE_FOLDER_ID")),
+		DefaultGoogleClientID,
+	}
+	sum := sha256.Sum256([]byte("kho-anh-noi-bo-jwt-v2:" + strings.Join(parts, "|")))
+	return hex.EncodeToString(sum[:])
+}
+
 type PublicUser struct {
 	ID          string     `json:"id"`
 	Email       string     `json:"email"`
@@ -188,9 +207,9 @@ func (vs *VaultStore) loadOrInit() error {
 		}
 	}
 
-	secret := os.Getenv("JWT_SECRET")
+	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if secret == "" {
-		secret = randomHex(32)
+		secret = deriveFallbackJWTSecret()
 	}
 
 	vs.state = VaultState{
@@ -214,6 +233,8 @@ const (
 func (vs *VaultStore) applyEnvOverridesLocked() {
 	if v := strings.TrimSpace(os.Getenv("JWT_SECRET")); v != "" {
 		vs.state.JWTSecret = v
+	} else if strings.TrimSpace(vs.state.JWTSecret) == "" {
+		vs.state.JWTSecret = deriveFallbackJWTSecret()
 	}
 	if v := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")); v != "" {
 		vs.state.Drive.ClientID = v
@@ -264,7 +285,7 @@ func (vs *VaultStore) ensureAdminLocked() {
 	now := time.Now().UTC()
 	salt := randomHex(16)
 	vs.state.Users = append(vs.state.Users, User{
-		ID:           "usr_" + randomHex(8),
+		ID:           deterministicID("usr_", adminEmail),
 		Email:        adminEmail,
 		DisplayName:  adminName,
 		PasswordSalt: salt,
@@ -286,10 +307,12 @@ func (vs *VaultStore) RestoreRemoteState(raw []byte) error {
 
 	// Preserve env-configured credentials while restoring users & photos from Google Drive
 	localDrive := vs.state.Drive
-	localSecret := vs.state.JWTSecret
+	envSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	vs.state = remote
-	if localSecret != "" && os.Getenv("JWT_SECRET") != "" {
-		vs.state.JWTSecret = localSecret
+	if envSecret != "" {
+		vs.state.JWTSecret = envSecret
+	} else if strings.TrimSpace(vs.state.JWTSecret) == "" {
+		vs.state.JWTSecret = deriveFallbackJWTSecret()
 	}
 	if localDrive.ClientID != "" {
 		vs.state.Drive.ClientID = localDrive.ClientID
@@ -329,9 +352,17 @@ func (vs *VaultStore) persistAndTriggerSyncLocked() error {
 	if cb != nil {
 		snapshot, err := json.MarshalIndent(vs.state, "", "  ")
 		if err == nil {
+			// Wait up to 4.5s synchronously so serverless/Render containers flush state to Google Drive
+			// before any idle spin-down, while still avoiding UI freezes on slow networks.
+			done := make(chan struct{})
 			go func(payload []byte) {
 				_ = cb(payload)
+				close(done)
 			}(snapshot)
+			select {
+			case <-done:
+			case <-time.After(4500 * time.Millisecond):
+			}
 		}
 	}
 	return nil
@@ -512,6 +543,21 @@ func (vs *VaultStore) GetUserByID(userID string) (PublicUser, bool) {
 	return PublicUser{}, false
 }
 
+func (vs *VaultStore) GetUserByEmail(email string) (PublicUser, bool) {
+	norm := strings.ToLower(strings.TrimSpace(email))
+	if norm == "" {
+		return PublicUser{}, false
+	}
+	vs.mu.RLock()
+	defer vs.mu.RUnlock()
+	for _, u := range vs.state.Users {
+		if strings.ToLower(u.Email) == norm {
+			return u.Public(), true
+		}
+	}
+	return PublicUser{}, false
+}
+
 func (vs *VaultStore) ListUsers() []PublicUser {
 	vs.mu.RLock()
 	defer vs.mu.RUnlock()
@@ -573,14 +619,22 @@ func (vs *VaultStore) VerifyToken(token string) (PublicUser, error) {
 	}
 
 	vs.mu.RLock()
-	secret := vs.state.JWTSecret
+	primarySecret := vs.state.JWTSecret
 	vs.mu.RUnlock()
+	fallbackSecret := deriveFallbackJWTSecret()
 
 	signingInput := parts[0] + "." + parts[1]
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(signingInput))
-	expectedSig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
-	if subtle.ConstantTimeCompare([]byte(parts[2]), []byte(expectedSig)) != 1 {
+	verifyWith := func(sec string) bool {
+		if sec == "" {
+			return false
+		}
+		mac := hmac.New(sha256.New, []byte(sec))
+		mac.Write([]byte(signingInput))
+		expectedSig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+		return subtle.ConstantTimeCompare([]byte(parts[2]), []byte(expectedSig)) == 1
+	}
+
+	if !verifyWith(primarySecret) && !verifyWith(fallbackSecret) {
 		return PublicUser{}, errors.New("chữ ký token không hợp lệ")
 	}
 
@@ -597,6 +651,10 @@ func (vs *VaultStore) VerifyToken(token string) (PublicUser, error) {
 	}
 
 	u, ok := vs.GetUserByID(claims.UserID)
+	if !ok && claims.Email != "" {
+		// Fallback lookup by Email in case container cold-started and regenerated admin UserID!
+		u, ok = vs.GetUserByEmail(claims.Email)
+	}
 	if !ok || u.Status != StatusApproved {
 		return PublicUser{}, errors.New("tài khoản không còn hiệu lực")
 	}
@@ -638,8 +696,15 @@ func (vs *VaultStore) AddPhoto(p Photo) (Photo, error) {
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = time.Now().UTC()
 	}
-	// Remove default demo sample flags ONLY if admin requests; otherwise prepend new photo smoothly
-	vs.state.Photos = append([]Photo{p}, vs.state.Photos...)
+	// Automatically clear built-in Unsplash demo showcase photos as soon as the first real user photo is uploaded
+	filtered := make([]Photo, 0, len(vs.state.Photos)+1)
+	filtered = append(filtered, p)
+	for _, existing := range vs.state.Photos {
+		if existing.UploaderID != "system" {
+			filtered = append(filtered, existing)
+		}
+	}
+	vs.state.Photos = filtered
 	if err := vs.persistAndTriggerSyncLocked(); err != nil {
 		return Photo{}, err
 	}

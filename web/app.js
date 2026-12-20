@@ -236,20 +236,70 @@
   }
 
   // =========================================================================
-  // API FETCH HELPER
+  // API FETCH HELPER (COOKIE + PERSISTENT BEARER TOKEN + RENDER WAKE RETRY)
   // =========================================================================
+  const SESSION_STORAGE_KEY = 'vault_auth_token_v2';
+
+  function getSavedToken() {
+    try {
+      return localStorage.getItem(SESSION_STORAGE_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveAuthToken(tok) {
+    try {
+      if (tok) localStorage.setItem(SESSION_STORAGE_KEY, tok);
+    } catch (_) {}
+  }
+
+  function clearAuthToken() {
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
+  }
+
   async function apiJSON(url, options = {}) {
-    const opts = Object.assign(
-      {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-      },
-      options
+    const savedTok = getSavedToken();
+    const mergedHeaders = Object.assign(
+      { 'Content-Type': 'application/json' },
+      savedTok ? { Authorization: `Bearer ${savedTok}` } : {},
+      options.headers || {}
     );
-    const resp = await fetch(url, opts);
+    const opts = Object.assign({}, options, {
+      headers: mergedHeaders,
+      credentials: 'same-origin',
+    });
+
+    let resp = null;
+    // Automatically retry up to 3 times if Render Free container is waking up (HTTP 502 / 503 / 504 or transient network wakeup)
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        resp = await fetch(url, opts);
+        if (resp.status !== 502 && resp.status !== 503 && resp.status !== 504) {
+          break;
+        }
+      } catch (netErr) {
+        if (attempt === 2) throw new Error('Máy chủ đang khởi động lại, vui lòng thử lại sau vài giây.');
+      }
+      await new Promise((r) => setTimeout(r, (attempt + 1) * 2500));
+    }
+
     const data = await resp.json().catch(() => ({}));
+    if (resp.status === 401 && url !== '/api/auth/login' && url !== '/api/auth/me') {
+      clearAuthToken();
+      if (state.user) {
+        state.user = null;
+        el('galleryView')?.classList.add('hidden');
+        el('authView')?.classList.remove('hidden');
+      }
+    }
     if (!resp.ok) {
       throw new Error(data.error || `Lỗi kết nối (${resp.status})`);
+    }
+    if (data && data.token) {
+      saveAuthToken(data.token);
     }
     return data;
   }
@@ -385,6 +435,7 @@
             password: el('loginPassword').value,
           }),
         });
+        if (res.token) saveAuthToken(res.token);
         state.user = res.user;
         el('loginPassword').value = '';
         await enterGallery();
@@ -426,6 +477,7 @@
 
     el('logoutBtn').addEventListener('click', async () => {
       await apiJSON('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      clearAuthToken();
       state.user = null;
       el('galleryView').classList.add('hidden');
       el('authView').classList.remove('hidden');
@@ -1281,6 +1333,10 @@
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/photos/upload', true);
+      const savedTok = getSavedToken();
+      if (savedTok) {
+        xhr.setRequestHeader('Authorization', `Bearer ${savedTok}`);
+      }
 
       xhr.upload.onprogress = (ev) => {
         if (ev.lengthComputable) {
@@ -1817,6 +1873,30 @@
     initCloseButtons();
 
     requestAnimationFrame(renderCarouselFrame);
+
+    // Periodic keep-alive & sliding session renewal every 4 minutes while tab/PWA is open
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetch('/healthz', { cache: 'no-store' }).catch(() => {});
+        if (state.user || getSavedToken()) {
+          apiJSON('/api/auth/me').catch(() => {});
+        }
+      }
+    }, 4 * 60 * 1000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (state.user || getSavedToken())) {
+        apiJSON('/api/auth/me')
+          .then((me) => {
+            if (me.authenticated && me.user && !state.user) {
+              state.user = me.user;
+              updateDriveBadge(me.drive_ready);
+              enterGallery();
+            }
+          })
+          .catch(() => {});
+      }
+    });
 
     try {
       const me = await apiJSON('/api/auth/me');
