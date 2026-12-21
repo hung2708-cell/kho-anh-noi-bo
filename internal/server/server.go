@@ -197,7 +197,7 @@ func (s *AppServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tok, err := s.store.SignToken(user, 90*24*time.Hour)
+	tok, err := s.store.SignToken(user, 12*time.Hour)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "không thể khởi tạo phiên đăng nhập")
 		return
@@ -207,7 +207,6 @@ func (s *AppServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Name:     sessionCookieName,
 		Value:    tok,
 		Path:     "/",
-		MaxAge:   int((90 * 24 * time.Hour).Seconds()),
 		HttpOnly: true,
 		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
@@ -248,6 +247,7 @@ func (s *AppServer) handleLogout(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
+		Expires:  time.Unix(0, 0),
 		HttpOnly: true,
 		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
@@ -262,14 +262,13 @@ func (s *AppServer) handleMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Sliding 90-day session renewal so active users never get logged out after leaving the app idle
-	freshTok, _ := s.store.SignToken(u, 90*24*time.Hour)
+	// Sliding 12-hour session renewal using a session cookie (cleared when browser/app closes)
+	freshTok, _ := s.store.SignToken(u, 12*time.Hour)
 	if freshTok != "" {
 		http.SetCookie(w, &http.Cookie{
 			Name:     sessionCookieName,
 			Value:    freshTok,
 			Path:     "/",
-			MaxAge:   int((90 * 24 * time.Hour).Seconds()),
 			HttpOnly: true,
 			Secure:   isHTTPS(r),
 			SameSite: http.SameSiteLaxMode,

@@ -193,3 +193,65 @@ func TestColdStartStatelessAdminTokenSurvivesContainerWipe(t *testing.T) {
 		t.Fatalf("unexpected verified user after cold start: %+v", verifiedUser)
 	}
 }
+
+func TestLoginSetsSessionCookieAndLogoutClearsIt(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "vault-cookie-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	vs, err := store.NewVaultStore(tmpDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dm := gdrive.NewSyncManager(vs)
+	app := server.NewAppServer(vs, dm, os.DirFS("./web"))
+
+	ts := httptest.NewServer(app.Routes())
+	defer ts.Close()
+
+	loginBody, _ := json.Marshal(map[string]string{
+		"email":    "admin@noibo.local",
+		"password": "Admin@123456",
+	})
+	resp, err := http.Post(ts.URL+"/api/auth/login", "application/json", bytes.NewReader(loginBody))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("login failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	var loginCookie *http.Cookie
+	for _, c := range resp.Cookies() {
+		if c.Name == "vault_session" {
+			loginCookie = c
+			break
+		}
+	}
+	if loginCookie == nil {
+		t.Fatalf("expected vault_session cookie on login")
+	}
+	if loginCookie.MaxAge != 0 || !loginCookie.Expires.IsZero() {
+		t.Fatalf("expected session cookie (MaxAge=0, zero Expires), got MaxAge=%d Expires=%v", loginCookie.MaxAge, loginCookie.Expires)
+	}
+
+	logoutResp, err := http.Post(ts.URL+"/api/auth/logout", "application/json", nil)
+	if err != nil || logoutResp.StatusCode != http.StatusOK {
+		t.Fatalf("logout failed: %v", err)
+	}
+	defer logoutResp.Body.Close()
+
+	var logoutCookie *http.Cookie
+	for _, c := range logoutResp.Cookies() {
+		if c.Name == "vault_session" {
+			logoutCookie = c
+			break
+		}
+	}
+	if logoutCookie == nil {
+		t.Fatalf("expected vault_session clearing cookie on logout")
+	}
+	if logoutCookie.MaxAge >= 0 {
+		t.Fatalf("expected MaxAge < 0 on logout cookie, got %d", logoutCookie.MaxAge)
+	}
+}

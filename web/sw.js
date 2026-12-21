@@ -2,14 +2,14 @@
    KHO ẢNH NỘI BỘ — SERVICE WORKER (OFFLINE APP SHELL + FAST MEDIA CACHE)
    ========================================================================= */
 
-const CACHE_SHELL = 'vault-shell-v7';
-const CACHE_MEDIA = 'vault-media-v7';
+const CACHE_SHELL = 'vault-shell-v8';
+const CACHE_MEDIA = 'vault-media-v8';
 
 const SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/styles.css',
-  '/app.js',
+  '/styles.css?v=8',
+  '/app.js?v=8',
   '/manifest.webmanifest',
   '/icons/icon-180.png',
   '/icons/icon-192.png',

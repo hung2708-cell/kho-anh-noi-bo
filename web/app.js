@@ -242,13 +242,13 @@
   }
 
   // =========================================================================
-  // API FETCH HELPER (COOKIE + PERSISTENT BEARER TOKEN + RENDER WAKE RETRY)
+  // API FETCH HELPER (SESSION COOKIE + SESSIONSTORAGE TOKEN + RENDER WAKE RETRY)
   // =========================================================================
   const SESSION_STORAGE_KEY = 'vault_auth_token_v2';
 
   function getSavedToken() {
     try {
-      return localStorage.getItem(SESSION_STORAGE_KEY) || '';
+      return sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
     } catch (_) {
       return '';
     }
@@ -256,11 +256,14 @@
 
   function saveAuthToken(tok) {
     try {
-      if (tok) localStorage.setItem(SESSION_STORAGE_KEY, tok);
+      if (tok) sessionStorage.setItem(SESSION_STORAGE_KEY, tok);
     } catch (_) {}
   }
 
   function clearAuthToken() {
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (_) {}
@@ -730,6 +733,9 @@
     el('logoutBtn').addEventListener('click', async () => {
       await apiJSON('/api/auth/logout', { method: 'POST' }).catch(() => {});
       clearAuthToken();
+      ['gridModal', 'lightboxModal', 'adminModal', 'uploadModal', 'editPhotoModal', 'confirmDialogModal'].forEach((id) => {
+        el(id)?.classList.add('hidden');
+      });
       state.user = null;
       el('galleryView').classList.add('hidden');
       el('authView').classList.remove('hidden');
@@ -2126,29 +2132,36 @@
 
     requestAnimationFrame(renderCarouselFrame);
 
+    // Purge any legacy persistent token left in localStorage from older versions
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
+
     // Periodic keep-alive & sliding session renewal every 4 minutes while tab/PWA is open
     setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetch('/healthz', { cache: 'no-store' }).catch(() => {});
-        if (state.user || getSavedToken()) {
+        if (state.user) {
           apiJSON('/api/auth/me').catch(() => {});
         }
       }
     }, 4 * 60 * 1000);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && (state.user || getSavedToken())) {
-        apiJSON('/api/auth/me')
-          .then((me) => {
-            if (me.authenticated && me.user && !state.user) {
-              state.user = me.user;
-              updateDriveBadge(me.drive_ready);
-              enterGallery();
-            }
-          })
-          .catch(() => {});
+      if (document.visibilityState === 'visible' && state.user) {
+        apiJSON('/api/auth/me').catch(() => {});
       }
     });
+
+    const params = new URLSearchParams(window.location.search);
+    const hasOAuthCallback = params.has('drive_oauth');
+    const sessionToken = getSavedToken();
+
+    // Fresh open after closing tab/app: sessionStorage is empty, so clear any lingering browser cookie and require login
+    if (!sessionToken && !hasOAuthCallback) {
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      return;
+    }
 
     try {
       const me = await apiJSON('/api/auth/me');
@@ -2156,6 +2169,8 @@
         state.user = me.user;
         updateDriveBadge(me.drive_ready);
         await enterGallery();
+      } else {
+        clearAuthToken();
       }
     } catch (_) {}
   }
